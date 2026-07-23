@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- ─────────────────────────────────────────────────────────────
+     HOW TO WRITE A NEW POST
+     1. Copy this file:  cp post-template.html my-slug.html
+     2. Edit the four spots marked  ← EDIT  below (title, date, series, body).
+     3. Write your post inside <article class="post"> using <p>, <h2>, <h3>,
+        <ul>/<li>, <blockquote>, <figure><img>. That's all you need.
+     4. Add a link to it in the "Writing" section of ../index.html.
+     Styling and the dark-mode toggle come from blog.css; leave them as they are.
+     ───────────────────────────────────────────────────────────── -->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>One year abroad, unsorted · Aman Soni</title>
+<meta name="description" content="Notes from a first year of living abroad, moving from a master's into a PhD, and treating research as a full-time job.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="blog.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../index.html#writing">← back to home</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+  </div>
+
+  <header class="post-header">
+    <span class="series">Year One</span>
+    <h1>One year abroad, unsorted</h1>
+    <p class="post-meta">
+      <span>Draft</span>
+      <span class="sep">·</span>
+      <span>~7 min read</span>
+    </p>
+  </header>
+
+  <article class="post">
+    <!-- This is a scaffold, not a finished post. The scenes and section
+         prompts below are yours to fill in or throw out. Delete the
+         [prompt] lines as you replace them with the real thing. -->
+
+    <p>
+      [Open on one specific moment from the first month: the one small thing that made "I actually
+      live here now" land. Not the airport. Something smaller: the first time you cooked a proper
+      meal in the new flat, a conversation you half-understood, the walk to the group the first
+      morning. Let it run two or three sentences.]
+    </p>
+
+    <p>
+      A year ago I was finishing a master's in Varanasi. Now I'm in Zürich doing a PhD, and somewhere
+      in between I learned a pile of things that nobody put on a syllabus. This is me writing them
+      down before they turn into the kind of advice that sounds obvious in hindsight.
+      [One line on why you're writing it, for yourself, for the next person doing this jump, both.]
+    </p>
+
+    <h2>Moving countries is mostly admin</h2>
+    <p>
+      [The unglamorous truth of the first weeks: registration, bank account, insurance, SIM, the
+      residence permit. Pick the two that genuinely threw you and tell those stories. What did nobody
+      warn you about? What would you tell yourself to do in week one?]
+    </p>
+
+    <blockquote>
+      <p>[A one-line lesson worth remembering. The thing you'd put on a sticky note for the next
+      person arriving.]</p>
+    </blockquote>
+
+    <h2>Master's brain vs. PhD brain</h2>
+    <p>
+      [The actual shift in how you work. A master's has problems with answers; a PhD has questions
+      nobody's sure about. When did that difference stop being an idea and start being a Tuesday
+      afternoon of feeling lost? What changed in how you plan a week?]
+    </p>
+
+    <h2>Research is a job now</h2>
+    <p>
+      [The part you flagged: doing this "full-fledged", not as a course. Ownership, no problem set to
+      submit, deciding for yourself what's worth doing. The freedom and the weight of it. What does a
+      good day look like now versus a good day during the master's?]
+    </p>
+
+    <p>
+      [Close by returning to the opening scene, one year on. What does that same small moment feel
+      like now that it's ordinary? End on a real sentence.]
+    </p>
+
+    <hr>
+
+    <p style="font-size:.92rem;color:var(--muted)">
+      This is the first of a short series. Next: [the master's-to-PhD jump in more depth / a proper
+      field guide to the admin / whatever you want to write second].
+    </p>
+
+  </article>
+
+  <footer class="post-footer">
+    Thoughts? <a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a>
+    &nbsp;·&nbsp; <a href="../index.html">back to home</a>
+  </footer>
+
+</div>
+
+<script>
+/* dark-mode toggle, matching the homepage: light by default, remembers a manual choice */
+(function () {
+  var root = document.documentElement, btn = document.getElementById('theme-btn'), saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  set(saved === 'dark' ? 'dark' : 'light');
+  function set(t){ root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '☀️' : '🌙'; }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    set(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

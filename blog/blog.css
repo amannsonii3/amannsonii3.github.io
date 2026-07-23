@@ -1,0 +1,139 @@
+/* ─────────────────────────────────────────────────────────────
+   Shared styles for blog posts.
+   Every post links to this one file, so a new post is just a
+   small HTML file with your writing in it.
+   Tokens match index.html so the blog feels like the same site.
+   ───────────────────────────────────────────────────────────── */
+
+:root{
+  --bg:#ffffff;
+  --surface:#f6f8fb;
+  --ink:#0b1f38;
+  --ink-soft:#3d5069;
+  --muted:#65778e;
+  --accent:#0e8f85;
+  --accent-soft:rgba(14,143,133,.10);
+  --line:#e2e8f0;
+  --maxw:680px;            /* narrower than the homepage: better for long reading */
+  --mono:"IBM Plex Mono","SF Mono",Consolas,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --noise:.045;
+}
+html[data-theme="dark"]{
+  --bg:#0a1626;
+  --surface:#0f2135;
+  --ink:#e8eff7;
+  --ink-soft:#c2d0e0;
+  --muted:#8ba0b8;
+  --accent:#3fd3c2;
+  --accent-soft:rgba(63,211,194,.12);
+  --line:#1d3350;
+  --noise:.09;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:17.5px;          /* slightly larger than the homepage: it's for reading */
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s ease, color .25s ease;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+  opacity:var(--noise);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.wrap{position:relative; z-index:2; max-width:var(--maxw); margin:0 auto; padding:0 22px}
+
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline; text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px}
+
+/* ── top bar ── */
+.topbar{
+  display:flex; align-items:center; gap:14px;
+  padding:20px 0 0; font-family:var(--mono); font-size:.83rem;
+}
+.back{color:var(--muted); margin-right:auto}
+.back:hover{color:var(--accent); text-decoration:none}
+.theme-btn{
+  background:none; border:1px solid var(--line); color:var(--ink);
+  width:32px; height:32px; border-radius:8px; cursor:pointer;
+  font-size:.95rem; line-height:1; display:grid; place-items:center;
+}
+.theme-btn:hover{border-color:var(--accent); background:var(--accent-soft)}
+
+/* ── post header ── */
+.post-header{padding:44px 0 30px; border-bottom:1px solid var(--line); margin-bottom:36px}
+.post-header h1{
+  font-family:var(--mono); font-weight:600; font-size:1.9rem;
+  line-height:1.3; letter-spacing:-.03em; margin:0 0 .7rem;
+}
+.post-meta{
+  font-family:var(--mono); font-size:.8rem; color:var(--muted);
+  display:flex; gap:10px; flex-wrap:wrap; margin:0;
+}
+.post-meta .sep{opacity:.45}
+.series{
+  display:inline-block; font-family:var(--mono); font-size:.72rem; font-weight:500;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--accent);
+  background:var(--accent-soft); border-radius:5px; padding:3px 9px; margin-bottom:14px;
+}
+
+/* ── prose ── */
+.post p{margin:0 0 1.3rem; color:var(--ink-soft)}
+.post > p:first-of-type{font-size:1.08rem; color:var(--ink)}   /* lede */
+.post h2{
+  font-family:var(--mono); font-weight:600; font-size:1.15rem; letter-spacing:-.02em;
+  color:var(--ink); margin:2.6rem 0 .9rem;
+}
+.post h3{
+  font-family:var(--mono); font-weight:600; font-size:1rem; letter-spacing:-.02em;
+  color:var(--ink); margin:2rem 0 .7rem;
+}
+.post ul,.post ol{margin:0 0 1.3rem; padding-left:1.3rem; color:var(--ink-soft)}
+.post li{margin-bottom:.5rem}
+.post li::marker{color:var(--accent)}
+.post strong{color:var(--ink); font-weight:600}
+.post hr{border:none; border-top:1px solid var(--line); margin:2.6rem 0}
+.post img{max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line)}
+.post figure{margin:2rem 0}
+.post figcaption{
+  font-family:var(--mono); font-size:.78rem; color:var(--muted);
+  margin-top:.6rem; text-align:center;
+}
+.post blockquote{
+  margin:2rem 0; padding:2px 0 2px 20px;
+  border-left:2px solid var(--accent);
+  color:var(--ink); font-size:1.03rem;
+}
+.post blockquote p:last-child{margin-bottom:0}
+.post code{
+  font-family:var(--mono); font-size:.87em;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:5px; padding:1px 6px;
+}
+.post pre{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:16px 18px; overflow-x:auto; font-size:.85rem; line-height:1.6;
+}
+.post pre code{background:none; border:none; padding:0; font-size:inherit}
+
+/* ── footer ── */
+.post-footer{
+  margin-top:48px; padding:26px 0 44px; border-top:1px solid var(--line);
+  font-family:var(--mono); font-size:.82rem; color:var(--muted);
+}
+.post-footer a{font-weight:500}
+
+@media (max-width:560px){
+  body{font-size:16.5px}
+  .post-header h1{font-size:1.5rem}
+  .post-header{padding:32px 0 24px; margin-bottom:28px}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none !important} }

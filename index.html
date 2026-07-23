@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aman Govind Soni · ETH Zürich</title>
+<meta name="description" content="Aman Govind Soni, PhD student at the Digital Chemistry Laboratory, ETH Zürich. Machine-learned interatomic potentials, descriptor-based ML, and transition-state modelling for ligand-coated metal nanoclusters.">
+<meta name="author" content="Aman Govind Soni">
+
+<!-- Open Graph -->
+<meta property="og:title" content="Aman Govind Soni · ETH Zürich">
+<meta property="og:description" content="PhD student, Digital Chemistry Laboratory, ETH Zürich. MLIPs, descriptor-based ML, and transition states in ligand-coated metal nanoclusters.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --navy:#0b1f38;
+  --bg:#ffffff;
+  --surface:#f6f8fb;
+  --ink:#0b1f38;
+  --ink-soft:#3d5069;
+  --muted:#65778e;
+  --accent:#0e8f85;
+  --accent-soft:rgba(14,143,133,.10);
+  --line:#e2e8f0;
+  --shadow:0 1px 2px rgba(11,31,56,.04), 0 8px 24px -16px rgba(11,31,56,.18);
+  --maxw:760px;
+  --r:12px;
+  --mono:"IBM Plex Mono","SF Mono",Consolas,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --noise:.045;
+}
+html[data-theme="dark"]{
+  --bg:#0a1626;
+  --surface:#0f2135;
+  --ink:#e8eff7;
+  --ink-soft:#c2d0e0;
+  --muted:#8ba0b8;
+  --accent:#3fd3c2;
+  --accent-soft:rgba(63,211,194,.12);
+  --line:#1d3350;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.6);
+  --noise:.09;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:84px; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{transition:none !important} }
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  /* For a fully monospaced site (like the reference), swap var(--sans) → var(--mono) here. */
+  font-family:var(--sans);
+  font-size:16.5px;
+  line-height:1.68;
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s ease, color .25s ease;
+}
+
+/* faint film-grain overlay, keeps flat colour from feeling sterile */
+body::before{
+  content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+  opacity:var(--noise);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+main, header.nav{position:relative; z-index:2}
+
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline; text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px}
+
+h1,h2,h3{font-family:var(--mono); font-weight:600; line-height:1.3; letter-spacing:-.01em; margin:0}
+p{margin:0 0 1.05rem}
+p:last-child{margin-bottom:0}
+
+/* ---------- layout ---------- */
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 22px}
+section{padding:52px 0; border-top:1px solid var(--line)}
+section:first-of-type{border-top:none}
+
+.sec-title{
+  font-size:1.2rem; font-weight:600; color:var(--accent); margin-bottom:1.5rem;
+  display:flex; align-items:baseline; gap:.6rem;
+}
+.sec-title::before{
+  content:"#"; color:var(--accent); opacity:.45; font-weight:500;
+}
+
+/* ---------- nav ---------- */
+header.nav{
+  position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(12px);
+  -webkit-backdrop-filter:saturate(180%) blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  max-width:var(--maxw); margin:0 auto; padding:11px 22px;
+  display:flex; align-items:center; gap:14px;
+}
+.brand{
+  font-family:var(--mono); font-weight:600;
+  color:var(--ink); font-size:.95rem; letter-spacing:-.02em; margin-right:auto;
+}
+.brand:hover{text-decoration:none; color:var(--accent)}
+.nav-links{display:flex; gap:20px; align-items:center}
+.nav-links a{
+  font-family:var(--mono);
+  color:var(--muted); font-size:.83rem; font-weight:400; padding:2px 0;
+  border-bottom:1.5px solid transparent;
+}
+.nav-links a:hover{color:var(--ink); text-decoration:none}
+.nav-links a.active{color:var(--ink); border-bottom-color:var(--accent)}
+
+.icon-btn{
+  background:none; border:1px solid var(--line); color:var(--ink);
+  width:32px; height:32px; border-radius:8px; cursor:pointer;
+  font-size:.95rem; line-height:1; display:grid; place-items:center;
+  transition:border-color .2s, background .2s;
+}
+.icon-btn:hover{border-color:var(--accent); background:var(--accent-soft)}
+#menu-btn{display:none}
+
+@media (max-width:720px){
+  #menu-btn{display:grid}
+  .nav-links{
+    position:absolute; top:100%; left:0; right:0;
+    flex-direction:column; align-items:flex-start; gap:0;
+    background:var(--bg); border-bottom:1px solid var(--line);
+    padding:6px 22px 14px; display:none;
+  }
+  .nav-links.open{display:flex}
+  .nav-links a{padding:9px 0; font-size:.95rem; border-bottom:none}
+  .nav-links a.active{color:var(--accent)}
+}
+
+/* ---------- hero ---------- */
+.hero{padding:56px 0 46px}
+.hero-top{display:flex; gap:26px; align-items:center; margin-bottom:26px}
+.avatar{
+  width:130px; height:130px; border-radius:50%; flex:none;
+  object-fit:cover; background:var(--surface);
+  border:1px solid var(--line); box-shadow:var(--shadow);
+  display:grid; place-items:center;
+  font-family:var(--mono); font-size:2.2rem; font-weight:600;
+  color:var(--accent); letter-spacing:-.02em;
+}
+h1{font-size:1.95rem; margin-bottom:.4rem}
+.role{color:var(--ink-soft); font-size:.95rem; font-weight:400; line-height:1.6}
+.role .org{color:var(--ink); font-weight:600}
+.tagline{font-size:1.03rem; color:var(--ink-soft); max-width:62ch}
+.tagline strong{color:var(--ink); font-weight:600}
+
+.badge{
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--accent-soft); color:var(--accent);
+  border:1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  padding:5px 12px; border-radius:999px; font-family:var(--mono);
+  font-size:.77rem; font-weight:500; margin-bottom:18px;
+}
+.dot{width:6px; height:6px; border-radius:50%; background:var(--accent); flex:none}
+
+.links{display:flex; flex-wrap:wrap; gap:10px; margin-top:22px}
+.links a{
+  display:inline-flex; align-items:center; gap:7px;
+  border:1px solid var(--line); border-radius:999px;
+  padding:6px 14px; font-family:var(--mono); font-size:.82rem; font-weight:400;
+  color:var(--ink-soft); background:var(--bg); box-shadow:var(--shadow);
+  transition:border-color .2s, color .2s, background .2s;
+}
+.links a:hover{color:var(--accent); border-color:var(--accent); background:var(--accent-soft); text-decoration:none}
+.links svg{width:15px; height:15px; fill:currentColor; flex:none}
+
+@media (max-width:560px){
+  .hero-top{flex-direction:column; align-items:flex-start; gap:18px}
+  .avatar{width:92px; height:92px; font-size:1.8rem}
+  h1{font-size:1.75rem}
+}
+
+/* ---------- stack chips ---------- */
+.stack{margin-top:1.6rem}
+.stack-label{
+  font-family:var(--mono);
+  font-size:.72rem; font-weight:500; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:.65rem;
+}
+.chips{display:flex; flex-wrap:wrap; gap:7px}
+.chip{
+  font-family:var(--mono);
+  font-size:.78rem; font-weight:400; color:var(--ink-soft);
+  background:var(--surface); border:1px solid var(--line);
+  padding:3px 10px; border-radius:6px;
+}
+
+/* ---------- news ---------- */
+.news{list-style:none; padding:0; margin:0}
+.news li{
+  display:flex; gap:16px; align-items:baseline;
+  padding:12px 0; border-bottom:1px solid var(--line);
+}
+.news li:first-child{padding-top:0}
+.news li:last-child{border-bottom:none; padding-bottom:0}
+.news time{
+  flex:none; width:96px; font-family:var(--mono); font-size:.78rem; font-weight:500;
+  color:var(--accent); font-variant-numeric:tabular-nums;
+}
+.news span{color:var(--ink-soft); font-size:.95rem}
+@media (max-width:560px){
+  .news li{flex-direction:column; gap:2px}
+  .news time{width:auto}
+}
+
+/* ---------- timeline ---------- */
+.timeline{position:relative; padding-left:26px}
+.timeline::before{
+  content:""; position:absolute; left:5px; top:8px; bottom:8px;
+  width:1.5px; background:var(--line);
+}
+.item{position:relative; padding-bottom:30px}
+.item:last-child{padding-bottom:0}
+.item::before{
+  content:""; position:absolute; left:-25.5px; top:8px;
+  width:11px; height:11px; border-radius:50%;
+  background:var(--bg); border:2px solid var(--line);
+}
+.item.now::before{background:var(--accent); border-color:var(--accent)}
+.item-date{
+  font-family:var(--mono);
+  font-size:.74rem; font-weight:500; letter-spacing:.04em;
+  color:var(--accent); margin-bottom:.3rem;
+}
+.item h3{font-size:1rem; font-weight:600; margin-bottom:.2rem; letter-spacing:-.02em}
+.item .place{font-size:.9rem; color:var(--muted); margin-bottom:.5rem}
+.item .place a{color:var(--muted); text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px}
+.item .place a:hover{color:var(--accent)}
+.item p{font-size:.95rem; color:var(--ink-soft); margin:0}
+
+/* ---------- publications ---------- */
+.pub{
+  border:1px solid var(--line); border-radius:var(--r);
+  padding:18px 20px; margin-bottom:14px; background:var(--bg);
+  transition:border-color .2s, box-shadow .2s, transform .2s;
+}
+.pub:hover{border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow:var(--shadow)}
+.pub:last-child{margin-bottom:0}
+.pub h3{font-size:.99rem; font-weight:600; margin-bottom:.45rem; line-height:1.45; letter-spacing:-.02em}
+.authors{font-size:.9rem; color:var(--ink-soft); margin-bottom:.4rem}
+.authors .me{color:var(--ink); font-weight:600}
+.venue{font-family:var(--mono); font-size:.82rem; color:var(--muted)}
+.venue em{color:var(--ink-soft); font-style:normal; font-weight:500}
+.pub-links{margin-top:.7rem; display:flex; gap:14px; font-family:var(--mono); font-size:.8rem}
+
+/* ---------- talks ---------- */
+.talk{padding:14px 0; border-bottom:1px dashed var(--line)}
+.talk:first-child{padding-top:0}
+.talk:last-child{border-bottom:none; padding-bottom:0}
+.talk h3{font-size:.96rem; font-weight:600; margin-bottom:.25rem; line-height:1.5; letter-spacing:-.02em}
+.talk .meta{font-family:var(--mono); font-size:.81rem; color:var(--muted)}
+.tag{
+  display:inline-block; font-family:var(--mono); font-size:.68rem; font-weight:500; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--accent); background:var(--accent-soft);
+  border-radius:5px; padding:2px 7px; margin-right:8px; vertical-align:2px;
+}
+
+/* ---------- writing ---------- */
+.post-list{display:grid}
+.post{
+  display:flex; gap:16px; align-items:baseline;
+  padding:14px 0; border-bottom:1px solid var(--line); color:inherit;
+}
+.post:first-child{padding-top:0}
+.post:last-child{border-bottom:none; padding-bottom:0}
+.post:hover{text-decoration:none}
+.post:hover .post-title{color:var(--accent)}
+.post-date{
+  flex:none; width:96px; font-family:var(--mono); font-size:.78rem; font-weight:500;
+  color:var(--accent); font-variant-numeric:tabular-nums;
+}
+.post-body{display:block}
+.post-title{display:block; font-weight:600; color:var(--ink); line-height:1.5; transition:color .2s}
+.post-dek{display:block; font-size:.9rem; color:var(--muted); line-height:1.5}
+@media (max-width:560px){
+  .post{flex-direction:column; gap:3px}
+  .post-date{width:auto}
+}
+
+/* ---------- two-col (education / honours) ---------- */
+.cols{display:grid; grid-template-columns:1fr 1fr; gap:34px}
+@media (max-width:640px){ .cols{grid-template-columns:1fr; gap:26px} }
+.col h3{
+  font-family:var(--mono); font-size:.72rem; font-weight:500;
+  letter-spacing:.09em; text-transform:uppercase; color:var(--muted);
+  margin-bottom:.9rem;
+}
+.col ul{list-style:none; padding:0; margin:0}
+.col li{
+  font-size:.92rem; color:var(--ink-soft); line-height:1.55;
+  padding:11px 0; border-bottom:1px solid var(--line);
+}
+.col li:first-child{padding-top:0}
+.col li:last-child{border-bottom:none; padding-bottom:0}
+.col li b{display:block; color:var(--ink); font-weight:600}
+.col li span{font-family:var(--mono); font-size:.78rem; color:var(--muted)}
+
+/* ---------- cv ---------- */
+.cv-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+  padding:24px; display:flex; align-items:center; gap:20px; flex-wrap:wrap;
+}
+.cv-card p{font-size:.95rem; color:var(--ink-soft); margin:0; flex:1 1 260px}
+.btn{
+  display:inline-flex; align-items:center; gap:9px; font-family:var(--mono);
+  background:var(--accent); color:#fff; font-weight:500; font-size:.85rem;
+  padding:11px 20px; border-radius:9px; border:1px solid transparent;
+  transition:transform .15s ease, filter .2s ease;
+}
+.btn:hover{text-decoration:none; filter:brightness(1.08); transform:translateY(-1px)}
+html[data-theme="dark"] .btn{color:#06131f}
+.btn svg{width:15px; height:15px; fill:currentColor}
+
+/* ---------- contact ---------- */
+.contact-list{list-style:none; padding:0; margin:0; display:grid; gap:.7rem}
+.contact-list li{display:flex; gap:12px; align-items:center; font-size:.95rem; color:var(--ink-soft)}
+.contact-list .k{
+  width:80px; flex:none; font-family:var(--mono); font-size:.74rem; font-weight:500;
+  letter-spacing:.07em; text-transform:uppercase; color:var(--muted);
+}
+
+/* ---------- footer ---------- */
+footer{
+  border-top:1px solid var(--line); padding:26px 0 40px;
+  font-family:var(--mono); font-size:.78rem; color:var(--muted);
+  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a href="#top" class="brand">Aman Soni</a>
+    <nav class="nav-links" id="nav-links">
+      <a href="#about">About</a>
+      <a href="#research">Research</a>
+      <a href="#publications">Publications</a>
+      <a href="#posters">Posters</a>
+      <a href="#writing">Writing</a>
+      <a href="#cv">CV</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+    <button class="icon-btn" id="menu-btn" aria-label="Toggle menu" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <!-- ══ HERO ══ -->
+  <section class="hero">
+    <div class="hero-top">
+      <img class="avatar" src="photo.jpg" width="130" height="130" alt="Aman Govind Soni">
+      <div>
+        <h1>Aman Govind Soni</h1>
+        <p class="role">
+          PhD Student, <span class="org"><a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a></span> · ETH Zürich<br>
+          Advised by <a href="https://chab.ethz.ch/en/research/faculty/person-detail.kjorner.html">Prof. Kjell Jorner</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="badge"><span class="dot"></span> Currently on secondment at TU Delft · Jul–Sep 2026</div>
+
+    <p class="tagline">
+      I train <strong>machine-learned interatomic potentials</strong> until gold nanoclusters become
+      cheap enough to actually poke at, then go hunting for the <strong>transition states</strong>
+      where those same potentials quietly fall apart.
+    </p>
+
+    <div class="links">
+      <a href="mailto:amsoni@ethz.ch">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        amsoni@ethz.ch
+      </a>
+      <a href="https://github.com/amannsonii3">
+        <svg viewBox="0 0 24 24"><path d="M12 .5C5.7.5.5 5.7.5 12a11.5 11.5 0 0 0 7.9 10.9c.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.6 4.9 18.6 5.2 18.6 5.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>
+        GitHub
+      </a>
+      <a href="https://www.linkedin.com/in/aman-soni-1a7343206/">
+        <svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2.05 3.75-2.05C20.6 8.65 22 11 22 14.5V21h-4v-5.8c0-1.4-.03-3.2-1.95-3.2-1.96 0-2.26 1.5-2.26 3.1V21H9z"/></svg>
+        LinkedIn
+      </a>
+      <a href="https://scholar.google.com/citations?user=TQWBQA0AAAAJ&amp;hl=en">
+        <svg viewBox="0 0 24 24"><path d="M12 1 0 8.5l4.2 2.7v5.1c0 2.4 3.5 4.2 7.8 4.2s7.8-1.8 7.8-4.2v-5.1L22 9.7v6.6h2V8.5L12 1zm6 15.2c0 1.2-2.6 2.5-6 2.5s-6-1.3-6-2.5v-3.9l6 3.8 6-3.8v3.9z"/></svg>
+        Scholar
+      </a>
+      <a href="Aman_Soni_CV.pdf">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
+        CV
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ ABOUT ══ -->
+  <section id="about">
+    <h2 class="sec-title">About</h2>
+    <p>
+      I'm a PhD student at the <a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a> at ETH Zürich,
+      working with Prof. Kjell Jorner. Most of my time goes into <strong>machine-learned interatomic
+      potentials</strong> (MLIPs): models that get you close to electronic-structure accuracy for something
+      like a rounding error of the cost. That buys enough compute to ask questions plain DFT would take three
+      months to politely decline.
+    </p>
+    <p>
+      The systems I'm currently attached to are <strong>ligand-coated transition metal nanoclusters</strong>,
+      specifically Au₁₁ cores wrapped in secondary phosphine oxide (SPO) ligands. They are difficult in all the
+      interesting ways: reactivity comes from the metal core and the ligand shell negotiating with each other,
+      the potential energy surface is soft and fluxional, and near-degenerate isomers keep turning up uninvited.
+      Foundation models like MACE, UMA and ORB can sprint across that landscape. Whether they are running in
+      the right direction is the actual research question.
+    </p>
+    <p>
+      <strong>Transition states</strong> are where the honest answers live. Barriers depend on exactly the
+      regions of the PES that training sets tend to skip, so a TS search is a very efficient way to discover
+      that your potential has been confidently wrong for a while. I pair MLIP-driven searches with
+      descriptor-based ML and cheaper references like g-xTB to find where the models break, how to fine-tune
+      them without setting a DFT budget on fire, and what an interpretable descriptor can tell you that a black
+      box won't. Most of this happens on ETH's Euler cluster and CSCS Clariden, usually while I'm asleep.
+    </p>
+
+    <div class="stack">
+      <div class="stack-label">Things I open daily</div>
+      <div class="chips">
+        <span class="chip">MACE</span><span class="chip">UMA</span><span class="chip">ORB</span>
+        <span class="chip">g-xTB</span><span class="chip">VASP</span><span class="chip">Quantum ESPRESSO</span>
+        <span class="chip">ASE</span><span class="chip">LAMMPS</span><span class="chip">PyTorch</span>
+        <span class="chip">Python</span><span class="chip">HPC · Euler · Clariden</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ NEWS ══ -->
+  <section id="news">
+    <h2 class="sec-title">News</h2>
+    <ul class="news">
+      <li><time>Jul 2026</time><span>Moved to Delft for a secondment with Prof. Kevin Rossi. New country, same clusters.</span></li>
+      <li><time>Jun 2026</time><span>Took a poster on MLIPs for ligand-coated Au nanoclusters to the ICTP–MARVEL school.</span></li>
+      <li><time>Jan 2026</time><span>Our Ru single-atom-doped IrOₓ paper landed in <em>ACS Catalysis</em>.</span></li>
+      <li><time>Sep 2025</time><span>Started my PhD at the Digital Chemistry Laboratory, ETH Zürich.</span></li>
+      <li><time>May 2025</time><span>Wrapped up five years of B.Tech + M.Tech at IIT (BHU) Varanasi.</span></li>
+    </ul>
+  </section>
+
+  <!-- ══ RESEARCH ══ -->
+  <section id="research">
+    <h2 class="sec-title">Research</h2>
+    <div class="timeline">
+
+      <div class="item now">
+        <div class="item-date">Sep 2025 → now</div>
+        <h3>MLIPs and transition states in ligand-coated metal nanoclusters</h3>
+        <div class="place">PhD · <a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a>, ETH Zürich · <a href="https://chab.ethz.ch/en/research/faculty/person-detail.kjorner.html">Prof. Kjell Jorner</a></div>
+        <p>
+          Benchmarking and fine-tuning foundation MLIPs (MACE, UMA, ORB) on Au₁₁–SPO clusters, where the ligand
+          shell and the metal core decide reactivity jointly and neither will take the blame. Building
+          descriptor-based models and MLIP-driven transition-state searches to map catalytic pathways that
+          would be financially unwise at the DFT level.
+        </p>
+      </div>
+
+      <div class="item now">
+        <div class="item-date">Jul–Sep 2026</div>
+        <h3>Secondment: nanocluster structure and dynamics</h3>
+        <div class="place">TU Delft · <a href="https://research.tudelft.nl/en/persons/kr-rossi/">Prof. Kevin Rossi</a></div>
+        <p>
+          Three months of pushing the nanocluster work toward larger-scale simulation and structural analysis
+          of metal clusters under conditions that resemble reality rather than a vacuum.
+        </p>
+      </div>
+
+      <div class="item">
+        <div class="item-date">Feb–Jul 2025</div>
+        <h3>Does attention actually learn any chemistry?</h3>
+        <div class="place">Remote internship · DTU · <a href="https://orbit.dtu.dk/en/persons/arghya-bhowmik">Prof. Arghya Bhowmik</a></div>
+        <p>
+          Rewired the MACE architecture to predict band gap as a global intensive property, trained 64×L2 and
+          64×L3 foundation models on QMOF and Materials Project, then compared node-level contributions against
+          DFT elemental DOS contributions to see whether attention weights carry real chemical signal or just
+          look convincing in a heatmap.
+        </p>
+      </div>
+
+      <div class="item">
+        <div class="item-date">Jan 2024 – May 2025</div>
+        <h3>Resource-efficient fine-tuning of MACE for Mo-doped NiFe₂O₄ spinels</h3>
+        <div class="place">Master's thesis · IIT (BHU) Varanasi · <a href="https://www.iitbhu.ac.in/dept/chy/people/isinhaapc">Prof. Indrajit Sinha</a></div>
+        <p>
+          Fine-tuned MACE-MPA-0 with <em>zero new DFT calculations</em>, on the theory that the Materials
+          Project already knows things. Curated structures via MPRester and pymatgen, then used an
+          importance-weighted partitioning strategy to squeeze a limited structure pool for everything it had.
+          Relative energy errors against VASP fell from roughly 14–15 % to 5–6 %, which was finally enough to
+          run stable Langevin NVT MD on the Mo–Ni–Fe–O system.
+        </p>
+      </div>
+
+      <div class="item">
+        <div class="item-date">May–Aug 2024</div>
+        <h3>MACE potentials for Li-ion battery electrolytes</h3>
+        <div class="place">DAAD-WISE Fellow · TU München · <a href="https://www.ch.nat.tum.de/en/theochem/group/christopher-j-stein/">Prof. Christopher J. Stein</a></div>
+        <p>
+          Automated force-field assignment and LAMMPS input generation to sample NPT-equilibrated electrolyte
+          configurations, labelled them with GFN2-xTB, and trained invariant and equivariant models down to
+          6.8 meV on energies and 22.3 meV/Å on forces. Also built a scalar-product metric to catch forces with
+          the right magnitude and the wrong direction, which is the failure mode that quietly destroys a
+          trajectory while your RMSE looks great.
+        </p>
+      </div>
+
+      <div class="item">
+        <div class="item-date">May–Aug 2023</div>
+        <h3>Ru-doped IrOₓ catalysts for the oxygen evolution reaction</h3>
+        <div class="place">MITACS GRI Fellow · University of Calgary · <a href="https://www.sfu.ca/chemistry/department/faculty-staff/profiles/research-faculty/ssiahrostami.html">Prof. Samira Siahrostami</a></div>
+        <p>
+          Built IrOₓ surface models with varying Ru substitution across surface and subsurface layers in ASE,
+          optimised them with plane-wave DFT in VASP, and turned the thermodynamics into free-energy diagrams
+          and vacancy formation energies. Ru made oxygen vacancies harder to form, and around 13 % Ru gave the
+          lowest overpotential we saw.
+        </p>
+      </div>
+
+      <div class="item">
+        <div class="item-date">Jun–Aug 2022</div>
+        <h3>Solvent effects in radical cyclization with RISM-SCF-cSED</h3>
+        <div class="place">AMGEN Scholar · Kyoto University · <a href="https://www.riron.moleng.kyoto-u.ac.jp/group/sato_e.html">Prof. Hirofumi Sato</a></div>
+        <p>
+          Applied RISM-SCF-cSED to an open-shell radical cyclization, comparing gas phase, water and DMSO via
+          spin densities, dipole moments and radial distribution functions. Water lowered the barrier
+          substantially, and the credit went to solvation rather than to anything clever happening in the
+          electronic structure.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ PUBLICATIONS ══ -->
+  <section id="publications">
+    <h2 class="sec-title">Publications</h2>
+
+    <article class="pub">
+      <h3>Confinement Reconstruction Unlocks Stable Ru Single Atom-Doped IrOₓ Anodes for Long-Term High-Rate CO₂ Electrolysis</h3>
+      <p class="authors">Lei Wang, <span class="me">Aman Soni</span>, et al.</p>
+      <p class="venue"><em>ACS Catalysis</em> 16 (2), 1176–1191 · 2026</p>
+      <div class="pub-links"><a href="https://pubs.acs.org/doi/10.1021/acscatal.5c06756">DOI ↗</a></div>
+    </article>
+
+    <article class="pub">
+      <h3>Unique solvent effect of water in radical cyclization reaction</h3>
+      <p class="authors">Sara Suzuki, <span class="me">Aman Govind Soni</span>, et al.</p>
+      <p class="venue"><em>Chemical Physics Letters</em> 826, 140641 · 2023</p>
+      <div class="pub-links"><a href="https://doi.org/10.1016/j.cplett.2023.140641">DOI ↗</a></div>
+    </article>
+  </section>
+
+  <!-- ══ TALKS ══ -->
+  <section id="posters">
+    <h2 class="sec-title">Posters</h2>
+
+    <div class="talk">
+      <h3><span class="tag">Poster</span> Machine-learned interatomic potentials for ligand-coated Au nanoclusters</h3>
+      <p class="meta">ICTP–MARVEL School on Computational Materials Science · Trieste, Italy · June 2026</p>
+    </div>
+
+    <div class="talk">
+      <h3><span class="tag">Poster</span> Navigating Li-ion battery electrolyte chemical space with machine-learned potentials</h3>
+      <p class="meta">KPPS Seminar · Raitenhaslach, Germany · 2024 · with Christopher Stein</p>
+    </div>
+
+    <div class="talk">
+      <h3><span class="tag">Poster</span> Solvent effect of water in radical cyclization using RISM-SCF-cSED</h3>
+      <p class="meta">Asia–Singapore Symposium · Kyoto, Japan · 2022 · with Hirofumi Sato</p>
+    </div>
+  </section>
+
+  <!-- ══ WRITING ══
+       To add a post: copy blog/post-template.html to blog/your-slug.html, write it,
+       then add one <a class="post"> block at the top of the list below. -->
+  <section id="writing">
+    <h2 class="sec-title">Writing</h2>
+    <p style="margin-bottom:1.6rem">
+      Occasional notes on moving countries, the jump from a master's to a PhD, and figuring out
+      research as an actual job rather than a course with a longer deadline.
+    </p>
+
+    <div class="post-list">
+      <!-- Add newest posts at the top. Copy this block, point href at your new file. -->
+      <a class="post" href="blog/first-year-abroad.html">
+        <span class="post-date">Draft</span>
+        <span class="post-body">
+          <span class="post-title">One year abroad, unsorted</span>
+          <span class="post-dek">Moving countries, the master's-to-PhD jump, and treating research as an actual job.</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ EDUCATION & HONOURS ══ -->
+  <section id="education">
+    <h2 class="sec-title">Education &amp; Honours</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Education</h3>
+        <ul>
+          <li><b>PhD, Digital Chemistry</b>ETH Zürich <span>· Sep 2025 – present</span></li>
+          <li><b>B.Tech + M.Tech, Industrial Chemistry</b>IIT (BHU) Varanasi <span>· 2020 – 2025 · CGPA 9.46/10, Honours in Computational Chemistry</span></li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Selected honours</h3>
+        <ul>
+          <li><b>DAAD-WISE Fellowship</b><span>2024 · top 150 students across India</span></li>
+          <li><b>MITACS Globalink Research Internship</b><span>2023 · University of Calgary</span></li>
+          <li><b>AMGEN Scholars Asia Fellowship</b><span>2022 · top 17 scholars worldwide</span></li>
+          <li><b>Department rank 1</b><span>Chemistry, IIT (BHU) batch of 2020</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CV ══ -->
+  <section id="cv">
+    <h2 class="sec-title">CV</h2>
+    <div class="cv-card">
+      <p>The long version, with the coursework, methods, fellowships and project write-ups that didn't fit up there.</p>
+      <a class="btn" href="Aman_Soni_CV.pdf" download>
+        <svg viewBox="0 0 24 24"><path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-8 2h16v2H4v-2z"/></svg>
+        Download CV (PDF)
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ CONTACT ══ -->
+  <section id="contact">
+    <h2 class="sec-title">Contact</h2>
+    <p>
+      Always up for a conversation about MLIPs, transition states, nanoclusters, or why your fine-tuned model
+      still won't conserve energy. Email reaches me fastest, and I reply quicker than a geometry optimisation
+      converges.
+    </p>
+    <ul class="contact-list">
+      <li><span class="k">Email</span><a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a></li>
+      <li><span class="k">GitHub</span><a href="https://github.com/amannsonii3">github.com/amannsonii3</a></li>
+      <li><span class="k">LinkedIn</span><a href="https://www.linkedin.com/in/aman-soni-1a7343206/">aman-soni-1a7343206</a></li>
+      <li><span class="k">Scholar</span><a href="https://scholar.google.com/citations?user=TQWBQA0AAAAJ&amp;hl=en">Google Scholar profile</a></li>
+      <li><span class="k">Group</span><a href="https://dcl.ethz.ch">Digital Chemistry Laboratory</a>, ETH Zürich</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>© <span id="year">2026</span> Aman Govind Soni</span>
+    <span>Zürich · one HTML file, zero frameworks</span>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  // ── theme ──────────────────────────────────────────────
+  var root = document.documentElement,
+      btn  = document.getElementById('theme-btn'),
+      saved = null;
+
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+
+  // light by default; only honours what the visitor explicitly chose here before
+  setTheme(saved === 'dark' ? 'dark' : 'light');
+
+  function setTheme(t) {
+    root.setAttribute('data-theme', t);
+    btn.textContent = t === 'dark' ? '☀️' : '🌙';
+  }
+
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+
+  // ── mobile menu ────────────────────────────────────────
+  var menuBtn = document.getElementById('menu-btn'),
+      links   = document.getElementById('nav-links');
+
+  menuBtn.addEventListener('click', function () {
+    var open = links.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open);
+    menuBtn.textContent = open ? '✕' : '☰';
+  });
+
+  links.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      links.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.textContent = '☰';
+    }
+  });
+
+  // ── scroll spy ─────────────────────────────────────────
+  var navLinks = Array.prototype.slice.call(links.querySelectorAll('a')),
+      targets  = navLinks
+        .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+        .filter(Boolean);
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-84px 0px -65% 0px', threshold: 0 });
+
+    targets.forEach(function (t) { io.observe(t); });
+  }
+
+  // ── year ───────────────────────────────────────────────
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>

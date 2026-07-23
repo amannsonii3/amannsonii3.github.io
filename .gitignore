@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Original full-res source of the avatar; the site serves the optimised photo.jpg.
+# Keep the big original out of git; regenerate photo.jpg with:
+#   sips -s format jpeg -s formatOptions 82 -Z 320 Slack.png --out photo.jpg
+Slack.png
+
+# Editor / scratch
+*.swp
+*~

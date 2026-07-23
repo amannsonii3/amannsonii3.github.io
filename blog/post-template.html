@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- ─────────────────────────────────────────────────────────────
+     HOW TO WRITE A NEW POST
+     1. Copy this file:  cp post-template.html my-slug.html
+     2. Edit the four spots marked  ← EDIT  below (title, date, series, body).
+     3. Write your post inside <article class="post"> using <p>, <h2>, <h3>,
+        <ul>/<li>, <blockquote>, <figure><img>. That's all you need.
+     4. Add a link to it in the "Writing" section of ../index.html.
+     Styling and the dark-mode toggle come from blog.css; leave them as they are.
+     ───────────────────────────────────────────────────────────── -->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Post title · Aman Soni</title>                              <!-- ← EDIT -->
+<meta name="description" content="One-sentence summary of the post."> <!-- ← EDIT -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="blog.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../index.html#writing">← back to home</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+  </div>
+
+  <header class="post-header">
+    <span class="series">Living Abroad</span>                     <!-- ← EDIT: series label, or delete this line -->
+    <h1>Post title goes here</h1>                                 <!-- ← EDIT -->
+    <p class="post-meta">
+      <span>Draft</span>                                          <!-- ← EDIT: e.g. 12 Aug 2026 -->
+      <span class="sep">·</span>
+      <span>6 min read</span>                                     <!-- ← EDIT -->
+    </p>
+  </header>
+
+  <article class="post">
+    <!-- ← EDIT everything below. The first paragraph is styled as the lede. -->
+
+    <p>
+      Open with the moment, not the thesis. Drop the reader into the specific scene that made you
+      want to write this: the confusing bank appointment, the first group meeting, the flat you
+      couldn't find, and let the point arrive a paragraph or two later.
+    </p>
+
+    <p>
+      Then say what the post is actually about. Keep paragraphs short; this column is sized so a
+      sentence is roughly two lines, which is about right for reading on a phone.
+    </p>
+
+    <h2>A section heading</h2>
+    <p>
+      Break the piece into two or three sections so it scans. Section headings use the mono font
+      and the site's ink colour.
+    </p>
+
+    <ul>
+      <li>Bullet points are fine for lists of concrete things.</li>
+      <li>The marker is tinted with the teal accent.</li>
+    </ul>
+
+    <blockquote>
+      <p>Pull out a line worth remembering as a blockquote. It gets a teal left border.</p>
+    </blockquote>
+
+    <h2>Another section</h2>
+    <p>
+      To add an image, drop the file in this <code>blog/</code> folder and use a figure:
+    </p>
+
+    <figure>
+      <img src="example.jpg" alt="Describe the image for screen readers and search.">
+      <figcaption>Captions sit under the image in the mono font.</figcaption>
+    </figure>
+
+    <p>
+      Close on something that resolves the opening scene, or turns it forward. End on a real
+      sentence, not a summary of what you just said.
+    </p>
+
+  </article>
+
+  <footer class="post-footer">
+    Thoughts? <a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a>
+    &nbsp;·&nbsp; <a href="../index.html">back to home</a>
+  </footer>
+
+</div>
+
+<script>
+/* dark-mode toggle, matching the homepage: light by default, remembers a manual choice */
+(function () {
+  var root = document.documentElement, btn = document.getElementById('theme-btn'), saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  set(saved === 'dark' ? 'dark' : 'light');
+  function set(t){ root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '☀️' : '🌙'; }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    set(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
