@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive explainer: how an equivariant transformer turns a ligated nanocluster graph into one velocity per atom.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+<title>Inside the velocity network · Aman Soni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a methods explainer, second part of a two-page series on the author's site
+   IDEA a model-architecture plate from an ML paper, made live: the graph the network reads at time t
+   PICTURE a rotatable 3D toy cluster (Ag13 + 6 PMe3) sliding from prior to structure, bond and 6 Å edges, one velocity arrow per atom
+   COLOUR the site's tokens: white / navy ink, teal accent for edges, raspberry for velocities, CPK-like atoms
+   TYPE IBM Plex Mono 600 headings + Inter, as on the site
+   LAYOUT laptop: header, then canvas 60% beside answer + controls + stats; phone: title, canvas, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1626);--ink:light-dark(#0b1f38,#e8eff7);--soft:light-dark(#3d5069,#c2d0e0);--mut:light-dark(#65778e,#8ba0b8);--acc:light-dark(#0e8f85,#3fd3c2);--accs:light-dark(rgba(14,143,133,.10),rgba(63,211,194,.12));--zone:light-dark(#f6f8fb,#0f2135);--line:light-dark(#e2e8f0,#1d3350);--vel:light-dark(#d6336c,#ff7aa2);--metal:light-dark(#8a94a3,#b8c1ce);--p:#ef8a17;--c:light-dark(#2f3543,#c9ced9);--h:light-dark(#c3c9d5,#56607a);--bond:light-dark(#7a8296,#7f8aa3);--wire:light-dark(#9fb0c4,#33506f);--mono:"IBM Plex Mono","SF Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--mono);font-weight:600;letter-spacing:-.03em;line-height:1.2;margin:0;color:var(--ink)}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.phead{border-bottom:1px solid var(--line);padding-bottom:28px}
+.series{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);background:var(--accs);border-radius:5px;padding:3px 9px;margin-bottom:14px}
+.phead h1{font-size:clamp(30px,4vw,44px)}
+.lede{font-size:18px;color:var(--soft);max-width:70ch;margin:.7em 0 .4em}
+.pmeta{font-family:var(--mono);font-size:13px;color:var(--mut);margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.fig{position:relative;min-height:300px;background:var(--zone);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig>canvas{touch-action:pan-y;cursor:grab}
+.big{min-height:min(580px,72vh)}
+.tag{position:absolute;left:12px;top:10px;font-size:13px;color:var(--mut);pointer-events:none}
+.tag2{position:absolute;right:12px;top:10px;font:500 13px var(--mono);color:var(--ink);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend i.ln{width:16px;height:3px;border-radius:2px;vertical-align:2px}
+.answer{background:var(--zone);border-left:2px solid var(--acc);padding:14px 16px;border-radius:0 8px 8px 0}
+.answer h2{font-size:18px;margin-bottom:6px}
+.answer p{margin:0;color:var(--soft)}
+.ctl{display:grid;gap:12px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.row label{font-size:14px;color:var(--mut)}
+.row output{font:600 15px var(--mono);white-space:nowrap;min-width:3.2em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--acc);height:28px}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover,select:hover{border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px}
+.side{display:flex;flex-direction:column}
+.stats div{background:var(--zone);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mut)}
+.stats b{display:block;font:600 17px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.sel{font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:12px;color:var(--soft)}
+.sel b{color:var(--ink)}
+.spark{position:relative;height:150px;margin-top:16px}
+.spark svg{position:absolute;inset:0;width:100%;height:100%}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;border-top:1px solid var(--line);padding-top:clamp(24px,3vw,40px)}
+.step h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px}
+.step p{margin:.7em 0;max-width:66ch;color:var(--soft)}
+.step p b,.step li b{color:var(--ink)}
+.eq{overflow-x:auto;overflow-y:hidden;margin:10px 0;padding:4px 0}
+.note{font-size:14px;color:var(--mut)}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+.sticky{position:sticky;top:12px}
+.strip{display:grid;grid-template-columns:repeat(64,minmax(0,1fr));gap:1px;margin-top:10px;height:22px}
+.strip span{background:var(--acc);border-radius:1px}
+.feat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;font-size:14px;margin-top:12px;align-items:center}
+.feat .bar{height:10px;background:var(--acc);border-radius:2px;opacity:.75}
+.feat .k{color:var(--ink)}
+.feat .n{font-family:var(--mono);color:var(--mut);text-align:right}
+.pipe{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+.pipe li{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.pipe li:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-21px;transform:translateX(-50%);color:var(--acc);font-weight:600}
+.pipe b{display:block;font:600 15px var(--mono);color:var(--ink)}
+.pipe span{font-size:14px;color:var(--soft)}
+.pipe li.out{border-color:var(--vel)}
+.loop{font-size:14px;color:var(--mut);margin-top:14px;padding-left:12px;border-left:2px dashed var(--vel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.n{text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);border-top:1px solid var(--line);padding-top:clamp(24px,3vw,40px)}
+.two h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px}
+.two h3{font-size:16px;margin:0 0 8px}
+ul{padding-left:1.2em;margin:.6em 0;color:var(--soft)}
+li{margin:.35em 0}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--zone);stroke-width:4px}
+.srcs{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+.srcs p{margin:.4em 0;max-width:90ch}
+@media(max-width:860px){.hero,.step,.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.big{min-height:440px}.side .answer{order:2;margin-top:18px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.big{min-height:380px}}
+</style>
+<style>
+.sitebar{padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px));font-family:"IBM Plex Mono","SF Mono",Consolas,monospace;font-size:13px}
+.sb-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1200px;margin:0 auto}
+.sitebar .back{color:var(--mut);text-decoration:none;margin-right:auto}
+.sitebar .back:hover{color:var(--acc)}
+.sitebar .next{color:var(--acc);text-decoration:none}
+.theme-btn{background:none;border:1px solid var(--line);color:var(--ink);width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center}
+.theme-btn:hover{border-color:var(--acc);background:var(--accs)}
+.sitefoot{padding:8px max(5vw,16px,env(safe-area-inset-right,0px)) 44px max(5vw,16px,env(safe-area-inset-left,0px));font-family:"IBM Plex Mono","SF Mono",Consolas,monospace;font-size:13px;color:var(--mut)}
+.sitefoot a{color:var(--acc);text-decoration:none;font-weight:500}
+.sf-in{max-width:1200px;margin:0 auto}
+</style>
+</head>
+<body>
+<nav class="sitebar"><div class="sb-in"><a class="back" href="../index.html#writing">← back to home</a><a class="next" href="lignano_radial_prior.html">← Part 1: the prior</a><button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button></div></nav>
+
+
+<header class="band phead"><div class="wrap">
+<span class="series">Research notes</span>
+<h1>Inside the velocity network</h1>
+<p class="lede">The prior sets where every atom starts. This page follows what happens next: how one equivariant transformer reads a metal core and its ligands as a single graph, and returns one velocity arrow per atom at every step of generation.</p>
+<p class="pmeta">Part 2 of 2 · drag to rotate · click an atom</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap hero">
+ <div>
+  <div class="fig big"><canvas id="cv" aria-label="Toy cluster at time t with its graph edges and velocity arrows; drag to rotate, click an atom to select it"></canvas><span class="tag">Toy: Ag₁₃ + 6 PMe₃, 91 atoms</span><span class="tag2" id="ttag">t = 0.40</span></div>
+  <div class="legend"><span><i style="background:var(--metal)"></i>Ag</span><span><i style="background:var(--p)"></i>P</span><span><i style="background:var(--c)"></i>C</span><span><i style="background:var(--h)"></i>H</span><span><i class="ln" style="background:var(--bond)"></i>Bond edge (fixed)</span><span><i class="ln" style="background:var(--acc)"></i>6 Å edge (rebuilt each step)</span><span><i class="ln" style="background:var(--vel)"></i>Velocity, 0.3× length</span></div>
+  <div class="spark" id="spark"></div>
+ </div>
+ <div class="side">
+  <div class="answer"><h2>One graph, two kinds of edges</h2>
+  <p>The core and the ligands are not handled by separate networks. Every atom, hydrogens included, is a node of one graph. Ligand atoms are joined by their covalent bonds, which never change. Every pair of atoms within 6 Å is also joined, and that set is rebuilt at every step. Metal atoms have no bonds at all, so the metal–phosphorus bond is never given: the network has to find it through distance alone.</p></div>
+  <div class="ctl">
+   <div class="row"><label for="t">Time t</label><input id="t" type="range" min="0" max="1" step="0.01" value="0.4"><output id="to">0.40</output></div>
+   <div class="row"><button id="play">Generate in 25 steps</button><button id="redraw">New prior draw</button></div>
+   <div class="row"><label for="pick">Selected atom</label><select id="pick"><option value="1">Ag under a ligand</option><option value="2">Ag, bare surface</option><option value="0">Ag at the center</option><option value="13">P</option><option value="14">C (methyl)</option><option value="15">H</option></select></div>
+   <label class="chk"><input id="arr" type="checkbox" checked>Velocity arrows (heavy atoms)</label>
+   <label class="chk"><input id="all" type="checkbox">All 6 Å edges, not only the selected atom's</label>
+   <div class="sel" id="sel"></div>
+   <div class="stats" id="st"></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>What an edge carries</h2>
+  <p>Each edge carries two things: its <b>type</b> and its <b>length</b>. The type says whether the pair is bonded, and how (single, double, triple, aromatic), or only within 6 Å ("radius-only"). A Ag–P contact is always radius-only, even in the finished structure. A P–C bond stays single, however far apart the two atoms drift during generation. In the trained model, every edge enters as 65 numbers: 64 for its length and one for its type.</p>
+  <p>The length is not passed as one number. It is spread over 64 smooth bumps, an exponential-normal basis, so the network can respond sharply to small changes in distance:</p>
+  <div class="eq">\[ e_k(d)=\varphi(d)\,\exp\!\Big(-\beta_k\big(e^{-d}-\mu_k\big)^2\Big),\qquad k=1,\dots,64 \]</div>
+  <div class="eq">\[ \varphi(d)=\tfrac12\Big(\cos\frac{\pi d}{d_{\text{cut}}}+1\Big)\ \text{ for } d\le d_{\text{cut}}=6\ \mathring{\mathrm A},\quad 0\ \text{beyond} \]</div>
+  <p>Because the centers μ<sub>k</sub> are evenly spaced in e<sup>−d</sup>, not in d, most bumps sit at short range, where bond lengths and contacts are decided. The cosine envelope fades every edge smoothly to zero at 6 Å, so an atom crossing the cutoff doesn't make the field jump. Each atom keeps at most 50 neighbors.</p>
+  <p class="note">The drawing uses the basis's starting values from the TorchMD-Net paper. In this model the μ<sub>k</sub> and β<sub>k</sub> are trained, so the learned bumps have moved.</p>
+ </div>
+ <div class="sticky">
+  <div class="fig" style="min-height:260px"><svg id="rbf" role="img" aria-label="64 radial basis functions over distance, with the current distance marked"></svg></div>
+  <div class="ctl"><div class="row"><label for="d">Distance d</label><input id="d" type="range" min="0.5" max="6.2" step="0.01" value="2.45"><output id="do">2.45 Å</output></div></div>
+  <div class="strip" id="strip" aria-label="Activation of the 64 basis functions at this distance"></div>
+  <p class="cap" id="dcap"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>What every atom starts with</h2>
+  <p>The composition is not a separate input. It is the graph itself: which atoms exist, and how each ligand is bonded. On top of that, each atom gets a learned embedding of its element and 64 one-hot chemical descriptors computed with RDKit, passed through a two-layer MLP.</p>
+  <p>Two things are built once per call. The first is each atom's starting state, from its element and a sum over its neighbors' elements, weighted by the edge features. The second is a 360-number summary h<sub>i</sub> of its RDKit descriptors f<sub>i</sub>:</p>
+  <div class="eq">\[ x_i^{(0)}=W^{C}\big[\,\mathrm{emb}(z_i),\ n_i\,\big],\qquad n_i=\sum_{j\in\mathcal N(i)}\mathrm{emb}'(z_j)\odot W^{F}\big[e(d_{ij}),\,l_{ij}\big],\qquad h_i=\mathrm{MLP}(f_i) \]</div>
+  <p>Time and chemistry are not mixed in once and forgotten. Before each of the 20 layers, the atom's current state is joined with h<sub>i</sub> and with t, a single number, and passed through a small MLP:</p>
+  <div class="eq">\[ \tilde x_i=\mathrm{LN}\Big(\mathrm{MLP}\big[\,x_i,\ h_i,\ t\,\big]\Big)\qquad(360+360+1=721\ \text{inputs}) \]</div>
+  <p>So every layer is reminded what each atom is and how far along the path the structure is. A silver atom and a hydrogen go through identical layers; what differs is what they are reminded of, and which edges they have.</p>
+  <p>Each atom carries two kinds of features through the network: <b>360 scalars</b> x<sub>i</sub>, which do not change when the structure is rotated, and <b>360 vectors</b> v<sub>i</sub>, each with x, y and z, which turn with it. In the equivariant transformer, the vectors start at zero; directions first enter through r̂<sub>ij</sub> in layer 1.</p>
+ </div>
+ <div>
+  <h3 style="font-size:16px;margin-bottom:4px">The 64 RDKit features of each atom</h3>
+  <div class="feat" id="feat"></div>
+  <p class="cap">Ligands are given as SMILES of the free molecule, for example Cc1ccccc1OP(Oc1ccccc1C)Oc1ccccc1C, so phosphorus counts three bonds, all to its own substituents. The metal–P bond is in neither the bond graph nor the descriptors.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>One layer: attention weighted by distance</h2>
+  <p>The model stacks 20 identical layers. In each, an atom listens to its neighbors through 10 attention heads. Queries and keys come from the scalars and are layer-normalized (ET-Flow's change to the original, listed in our SI as QK normalization). Edge features enter as filters, so the same pair of atoms is weighted differently at 2.4 Å than at 5 Å, and differently when bonded than when merely close:</p>
+  <div class="eq">\[ Q_i=\mathrm{LN}(W^{Q}x_i),\quad K_j=\mathrm{LN}(W^{K}x_j),\quad V_j=W^{V}x_j,\quad D^{K,V}_{ij}=\sigma\big(W^{DK,DV}[e(d_{ij}),l_{ij}]\big) \]</div>
+  <div class="eq">\[ A_{ij}=\mathrm{SiLU}\Big(\textstyle\sum_k Q_{ik}\,K_{jk}\,D^{K}_{ijk}\Big)\,\varphi(d_{ij}),\qquad (s^1_{ij},s^2_{ij},s^3_{ij})=\mathrm{split}\big(V_j\odot D^{V}_{ij}\big) \]</div>
+  <p>There is no softmax: weights can be negative, and an atom with many neighbors is not forced to spread a fixed budget of attention. The scalars and vectors are then updated:</p>
+  <div class="eq">\[ (q^1_i,q^2_i,q^3_i)=\mathrm{split}\Big(O\textstyle\sum_j A_{ij}\,s^3_{ij}\Big),\qquad \Delta x_i=q^1_i+q^2_i\odot\langle U_1v_i,\,U_2v_i\rangle \]</div>
+  <div class="eq">\[ \Delta v_i=q^3_i\odot U_3v_i+\sum_j\Big(s^1_{ij}\odot v_j+s^2_{ij}\odot\hat r_{ij}\Big),\qquad \hat r_{ij}=\frac{r_i-r_j}{\lVert r_i-r_j\rVert} \]</div>
+  <p>This is where the equivariance comes from. The scalars only ever see distances and dot products of vectors, which a rotation leaves alone. New vectors are only ever built as scalar multiples of existing vectors and of unit vectors r̂<sub>ij</sub> between atoms, which turn with the structure. So turning the input turns every vector output the same way, without the network having to learn it. Mirroring works too: the model is O(3)-equivariant.</p>
+ </div>
+ <div class="sticky">
+  <div class="fig" style="min-height:300px"><svg id="eqv" role="img" aria-label="Toy neighborhood of one atom with its vector message"></svg></div>
+  <div class="ctl">
+   <div class="row"><label for="rot">Rotate the neighborhood</label><input id="rot" type="range" min="0" max="360" step="1" value="0"><output id="roto">0°</output></div>
+   <label class="chk"><input id="mir" type="checkbox">Mirror it</label>
+  </div>
+  <p class="cap" id="eqcap"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>From vectors to a velocity</h2>
+  <p>After layer 20 and a final layer norm, two gated equivariant blocks narrow each atom's vectors from 360 to 180 to one. The gate is computed from scalars only, including the lengths of the vectors, so it can scale vectors but never twist them:</p>
+  <div class="eq">\[ (x'_i,\ g_i)=\mathrm{split}\Big(\mathrm{MLP}\big[x_i,\ \lVert U_1v_i\rVert\big]\Big),\qquad v'_i=g_i\odot U_2v_i \]</div>
+  <p>With one output channel, v′<sub>i</sub> is three numbers per atom: the velocity of that atom, in Å per unit of t. It is predicted directly. When TorchMD-Net is used as an interatomic potential, its vectors come from a gradient, F = −∂E/∂r; here there is no energy and no gradient, which makes each call cheaper and lets the field be any vector field.</p>
+  <p>Training compares that output with the straight-line velocity between a prior draw and a real structure, plus a little noise (σ = 0.1). Generation runs the field forward in 25 steps, shown here in its simplest, Euler form; the 6 Å graph is rebuilt before every step:</p>
+  <div class="eq">\[ \mathcal L=\mathbb E\,\big\lVert v_\theta(x_t,t)-u_t\big\rVert^2,\qquad u_t=(x_1-x_0)+\dot\sigma_t\,\varepsilon \]</div>
+  <div class="eq">\[ x_{k+1}=x_k+\tfrac{1}{25}\,v_\theta\big(x_k,\,t_k\big),\qquad t_k=\tfrac{k}{25} \]</div>
+  <p class="note">The arrows in the drawing at the top are the training target x₁ − x₀ for the toy cluster, not the trained network's output. The network has to predict them from the current coordinates alone.</p>
+ </div>
+ <div>
+  <ol class="pipe">
+   <li><b>Graph</b><span>N atoms with hydrogens; bond edges plus 6 Å edges; at most 50 neighbors each</span></li>
+   <li><b>Embedding</b><span>element and neighbor sum → 360 scalars per atom; 64 RDKit features → 360 via an MLP, kept for every layer; vectors start at zero</span></li>
+   <li><b>20 × equivariant attention</b><span>each layer first mixes in t and the RDKit summary; 10 heads; updates 360 scalars and 360 vectors per atom</span></li>
+   <li><b>Gated equivariant output</b><span>two blocks: 360 → 180 → 1 vector per atom</span></li>
+   <li class="out"><b>Velocity v<sub>θ</sub>(x<sub>t</sub>, t)</b><span>N × 3 numbers, one for each coordinate</span></li>
+  </ol>
+  <p class="loop">Repeated 25 times per structure: move every atom by v/25, rebuild the 6 Å edges, call the network again.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+ <div>
+  <h2>The numbers</h2>
+  <div class="scroll"><table>
+   <thead><tr><th>Setting (SI Table 5)</th><th>Value</th></tr></thead>
+   <tbody>
+    <tr><td>Layers · attention heads</td><td class="n">20 · 10</td></tr>
+    <tr><td>Hidden channels</td><td class="n">360</td></tr>
+    <tr><td>Radial basis</td><td class="n">64, exp-normal, trainable</td></tr>
+    <tr><td>Cutoff · max neighbors</td><td class="n">6.0 Å · 50</td></tr>
+    <tr><td>Node features (RDKit)</td><td class="n">64</td></tr>
+    <tr><td>Activation · QK normalization</td><td class="n">SiLU · yes</td></tr>
+    <tr><td>Equivariance</td><td class="n">O(3)</td></tr>
+    <tr><td>Parameters, counted in the trained checkpoint</td><td class="n">39,569,349</td></tr>
+    <tr><td>Training (SI Table 6)</td><td class="n">472 GPU-hours, 32 × GH200</td></tr>
+   </tbody></table></div>
+ </div>
+ <div>
+  <h3>What one structure costs: Ag₄₇ with 10 ligands, 607 atoms</h3>
+  <div class="scroll"><table>
+   <tbody>
+    <tr><td>Features per atom per layer, 360 + 3 × 360</td><td class="n">1,440</td></tr>
+    <tr><td>Features per structure per layer</td><td class="n">874,080</td></tr>
+    <tr><td>Messages per layer, at most 607 × 50</td><td class="n">30,350</td></tr>
+    <tr><td>Messages per network call, 20 layers</td><td class="n">≤ 607,000</td></tr>
+    <tr><td>Network calls per structure</td><td class="n">25</td></tr>
+   </tbody></table></div>
+  <p class="note">The layer sizes on this page were checked against the trained checkpoint's weights. The update equations are those of the original equivariant transformer and ET-Flow; the checkpoint has exactly the matching weights, but our SI does not write the equations out.</p>
+ </div>
+</div></section>
+
+<footer class="band srcs"><div class="wrap">
+ <p>Built from the methods of <i>Designing Ligated Nanoclusters with Flow Matching and Natural Language</i> (Schaufelberger, Hartgers, Mismetti, Schlama, Soni et al., 2026), with the architecture it builds on: <a href="https://arxiv.org/abs/2410.22388">Hassan et al., ET-Flow, NeurIPS 2024</a> and <a href="https://arxiv.org/abs/2202.02541">Thölke and De Fabritiis, TorchMD-Net, ICLR 2022</a>.</p>
+ <p>The toy cluster, its prior draw and the weights in the rotation demo are illustrations. Nothing on this page runs the trained model.</p>
+</div></footer>
+</main>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=20261208;
+const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+const gauss=()=>{let u=rnd();while(u<1e-12)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*rnd());};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>Math.hypot(a[0],a[1],a[2]);
+const unit=a=>mul(a,1/norm(a));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const perp=u=>{const e1=unit(cross(u,Math.abs(u[0])<.9?[1,0,0]:[0,1,0]));return [e1,cross(u,e1)];};
+const fmt=x=>x.toLocaleString('en-US');
+
+/* colours resolved from CSS for the canvas */
+let COL={};
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const views=[];
+function readCols(){const map={M:'--metal',P:'--p',C:'--c',H:'--h',acc:'--acc',vel:'--vel',bond:'--bond',wire:'--wire',mut:'--mut',ink:'--ink',bg:'--zone'};for(const k in map){probe.style.color=`var(${map[k]})`;COL[k]=getComputedStyle(probe).color;}views.forEach(v=>v.dirty=true);drawAll();}
+
+/* toy target x1: Ag13 icosahedron + 6 PMe3 */
+const PHI=(1+Math.sqrt(5))/2;
+const ICO=[[0,1,PHI],[0,-1,PHI],[0,1,-PHI],[0,-1,-PHI],[1,PHI,0],[-1,PHI,0],[1,-PHI,0],[-1,-PHI,0],[PHI,0,1],[-PHI,0,1],[PHI,0,-1],[-PHI,0,-1]].map(unit);
+const RC=2.80,MP=2.45,PC=1.84,CH=1.09,TH=70.5*Math.PI/180;
+const LIGV=[0,3,4,7,8,11];
+const EL=['M'],X1=[[0,0,0]],BONDS=[],LIG=[];
+ICO.forEach(u=>{EL.push('M');X1.push(mul(u,RC));});
+LIGV.forEach((vi,k)=>{const u=ICO[vi],P=mul(u,RC+MP),s=EL.length;EL.push('P');X1.push(P);const [e1,e2]=perp(u);
+ for(let c=0;c<3;c++){const ph=k*.7+c*2.0944;const d=add(mul(u,Math.cos(TH)),mul(add(mul(e1,Math.cos(ph)),mul(e2,Math.sin(ph))),Math.sin(TH)));const C=add(P,mul(d,PC)),ci=EL.length;EL.push('C');X1.push(C);BONDS.push([s,ci]);
+  const a=unit(sub(C,P));const [f1,f2]=perp(a);
+  for(let h=0;h<3;h++){const ps=ph+h*2.0944+.5;const dh=add(mul(a,Math.cos(TH)),mul(add(mul(f1,Math.cos(ps)),mul(f2,Math.sin(ps))),Math.sin(TH)));EL.push('H');X1.push(add(C,mul(dh,CH)));BONDS.push([ci,EL.length-1]);}}
+ LIG.push({s,n:EL.length-s});});
+const N=EL.length,NL=LIG[0].n;
+const BSET=new Set(BONDS.map(([a,b])=>a<b?a+'-'+b:b+'-'+a));
+const isBond=(i,j)=>BSET.has(i<j?i+'-'+j:j+'-'+i);
+
+/* harmonic prior for one ligand: eigenvectors of its graph Laplacian */
+function eigSym(A){const n=A.length,a=A.map(r=>r.slice()),V=a.map((r,i)=>r.map((_,j)=>i===j?1:0));
+ for(let sw=0;sw<80;sw++){let off=0;for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=a[p][q]*a[p][q];if(off<1e-20)break;
+  for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(a[p][q])<1e-15)continue;const th=(a[q][q]-a[p][p])/(2*a[p][q]);const t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1));const c=1/Math.sqrt(t*t+1),s=t*c;
+   for(let k=0;k<n;k++){const x=a[k][p],y=a[k][q];a[k][p]=c*x-s*y;a[k][q]=s*x+c*y;}
+   for(let k=0;k<n;k++){const x=a[p][k],y=a[q][k];a[p][k]=c*x-s*y;a[q][k]=s*x+c*y;}
+   for(let k=0;k<n;k++){const x=V[k][p],y=V[k][q];V[k][p]=c*x-s*y;V[k][q]=s*x+c*y;}}}
+ return {vals:a.map((r,i)=>r[i]),V};}
+const LAP=Array.from({length:NL},()=>new Array(NL).fill(0));
+BONDS.filter(([a])=>a>=LIG[0].s&&a<LIG[0].s+NL).forEach(([a,b])=>{a-=LIG[0].s;b-=LIG[0].s;LAP[a][b]--;LAP[b][a]--;LAP[a][a]++;LAP[b][b]++;});
+const EIG=eigSym(LAP);
+function harmonic(){const y=Array.from({length:NL},()=>[0,0,0]);
+ EIG.vals.forEach((l,m)=>{if(l<1e-8)return;const s=1/Math.sqrt(l);for(let c=0;c<3;c++){const z=gauss()*s;for(let i=0;i<NL;i++)y[i][c]+=EIG.V[i][m]*z;}});return y;}
+
+/* exact assignment (Hungarian), rows = target, returns prior index per target */
+function hungarian(C){const n=C.length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
+ for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF),used=new Array(n+1).fill(false);
+  do{used[j0]=true;const i0=p[j0];let delta=INF,j1=0;
+   for(let j=1;j<=n;j++)if(!used[j]){const cur=C[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<delta){delta=minv[j];j1=j;}}
+   for(let j=0;j<=n;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else minv[j]-=delta;}
+   j0=j1;}while(p[j0]!==0);
+  do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);}
+ const a=new Array(n);for(let j=1;j<=n;j++)a[p[j]-1]=j-1;return a;}
+const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+
+let X0=[],U=[];
+function draw0(){const raw=[],sc=0.67*Math.cbrt(13);
+ for(let i=0;i<13;i++)raw.push([gauss()*sc,gauss()*sc,gauss()*sc]);
+ LIG.forEach(()=>{const d=unit([gauss(),gauss(),gauss()]),r=7.7+gauss();harmonic().forEach(p=>raw.push(add(p,mul(d,r))));});
+ const out=new Array(N),core=[...Array(13).keys()];
+ const a=hungarian(core.map(i=>core.map(j=>d2(X1[i],raw[j]))));core.forEach(i=>out[i]=raw[a[i]]);
+ const com=(X,l)=>{let c=[0,0,0];for(let q=0;q<l.n;q++)c=add(c,X[l.s+q]);return mul(c,1/l.n);};
+ const T=LIG.map(l=>com(X1,l)),P=LIG.map(l=>com(raw,l)),b=hungarian(T.map(t=>P.map(p=>d2(t,p))));
+ LIG.forEach((l,k)=>{const src=LIG[b[k]];for(let q=0;q<l.n;q++)out[l.s+q]=raw[src.s+q];});
+ X0=out;U=X1.map((x,i)=>sub(x,X0[i]));
+ let m=0;X0.concat(X1).forEach(p=>m=Math.max(m,norm(p)));if(typeof view!=='undefined'){view.R=Math.max(7,m*.96);view.dirty=true;}}
+const at=t=>X0.map((x,i)=>add(x,mul(U[i],t)));
+
+/* 6 Å graph at a given set of positions */
+function graph(X){const nb=Array.from({length:N},()=>[]);let E=0;
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const d=dist(X[i],X[j]);if(d<=6){nb[i].push([j,d]);nb[j].push([i,d]);E++;}}
+ nb.forEach(l=>l.sort((p,q)=>p[1]-q[1]));let msg=0;nb.forEach(l=>msg+=Math.min(50,l.length));
+ let mp=0;LIG.forEach(l=>{let m=1e9;for(let i=0;i<13;i++)m=Math.min(m,dist(X[l.s],X[i]));if(m<3)mp++;});
+ return {nb,E,msg,mp};}
+
+/* 3D view */
+const RAD={M:.62,P:.48,C:.36,H:.2};
+class View{
+ constructor(cv,R){this.cv=cv;this.c=cv.getContext('2d');this.R=R;this.yaw=.55;this.pitch=-.3;this.dirty=true;this.vis=true;this.W=0;this.H=0;this.Q=[];this.onPick=null;
+  new ResizeObserver(()=>this.size()).observe(cv);
+  let last=null,start=null;
+  cv.addEventListener('pointerdown',e=>{last=start=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!last)return;this.yaw+=(e.clientX-last[0])*.01;this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+(e.clientY-last[1])*.01));last=[e.clientX,e.clientY];this.dirty=true;});
+  cv.addEventListener('pointerup',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<6&&this.onPick){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=14;this.Q.forEach((q,i)=>{const dd=Math.hypot(q[0]-x,q[1]-y)-(q[3]||0);if(dd<bd){bd=dd;best=i;}});if(best>=0)this.onPick(best);}last=start=null;});
+  cv.addEventListener('pointercancel',()=>{last=start=null;});
+  new IntersectionObserver(es=>{this.vis=es[0].isIntersecting;if(this.vis)this.dirty=true;}).observe(cv);
+  views.push(this);}
+ size(){const r=this.cv.getBoundingClientRect(),d=devicePixelRatio||1;this.W=r.width;this.H=r.height;this.cv.width=Math.max(1,Math.round(r.width*d));this.cv.height=Math.max(1,Math.round(r.height*d));this.c.setTransform(d,0,0,d,0,0);this.dirty=true;}
+ proj(){const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cp=Math.cos(this.pitch),sp=Math.sin(this.pitch),k=Math.min(this.W,this.H)/(2*this.R),ox=this.W/2,oy=this.H/2;
+  return {k,f:p=>{const x=cy*p[0]+sy*p[2],z=-sy*p[0]+cy*p[2];return [ox+x*k,oy-(cp*p[1]-sp*z)*k,sp*p[1]+cp*z];}};}
+}
+const view=new View($('#cv'),12.5);
+{let m=0;X0.concat(X1).forEach(p=>m=Math.max(m,norm(p)));view.R=Math.max(7,m*1.04);}
+const S={t:.4,sel:1,arr:true,all:false,X:null,G:null,playing:false};
+function update(){S.X=at(S.t);S.G=graph(S.X);view.dirty=true;$('#to').textContent=S.t.toFixed(2);$('#ttag').textContent='t = '+S.t.toFixed(2);$('#t').value=S.t;info();drawSpark();}
+function render(){const v=view,c=v.c,W=v.W,H=v.H;if(!W||!H||!S.X)return;c.clearRect(0,0,W,H);
+ const {k,f}=v.proj(),Q=S.X.map(f);v.Q=Q.map((q,i)=>[q[0],q[1],q[2],EL[i]==='H'?3:Math.max(2,RAD[EL[i]]*k)]);
+ const line=(a,b,col,w,al)=>{c.strokeStyle=col;c.lineWidth=w;c.globalAlpha=al;c.beginPath();c.moveTo(Q[a][0],Q[a][1]);c.lineTo(Q[b][0],Q[b][1]);c.stroke();};
+ if(S.all){c.strokeStyle=COL.acc;c.lineWidth=.6;c.globalAlpha=.16;c.beginPath();S.G.nb.forEach((l,i)=>l.forEach(([j])=>{if(j>i&&!isBond(i,j)){c.moveTo(Q[i][0],Q[i][1]);c.lineTo(Q[j][0],Q[j][1]);}}));c.stroke();}
+ const s=S.sel,q=Q[s];
+ c.globalAlpha=.55;c.strokeStyle=COL.acc;c.setLineDash([4,5]);c.lineWidth=1.2;c.beginPath();c.arc(q[0],q[1],6*k,0,6.2832);c.stroke();c.setLineDash([]);
+ S.G.nb[s].slice(0,50).forEach(([j])=>{if(!isBond(s,j))line(s,j,COL.acc,1.3,.75);});
+ BONDS.forEach(([a,b])=>line(a,b,COL.bond,Math.max(.8,Math.min(2.6,k*.09)),.85));
+ c.globalAlpha=1;
+ const ord=Q.map((_,i)=>i).sort((a,b)=>Q[a][2]-Q[b][2]),R=v.R;
+ ord.forEach(i=>{const e=EL[i],p=Q[i],depth=Math.max(0,Math.min(1,(p[2]/R+1)/2)),r=Math.max(1.4,RAD[e]*k);c.globalAlpha=.45+.55*depth;c.fillStyle=COL[e];c.beginPath();c.arc(p[0],p[1],r,0,6.2832);c.fill();if(r>3.5){c.lineWidth=.8;c.strokeStyle=COL.bg;c.stroke();}});
+ c.globalAlpha=1;c.lineWidth=2.2;c.strokeStyle=COL.ink;c.beginPath();c.arc(q[0],q[1],Math.max(1.4,RAD[EL[s]]*k)+3.5,0,6.2832);c.stroke();
+ if(S.arr){c.strokeStyle=COL.vel;c.fillStyle=COL.vel;c.lineWidth=1.8;c.globalAlpha=.95;
+  S.X.forEach((x,i)=>{if(EL[i]==='H')return;const a=Q[i],b=f(add(x,mul(U[i],.3)));const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<4)return;const ux=dx/L,uy=dy/L;
+   c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0]-ux*5,b[1]-uy*5);c.stroke();c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(b[0]-ux*8-uy*4,b[1]-uy*8+ux*4);c.lineTo(b[0]-ux*8+uy*4,b[1]-uy*8-ux*4);c.closePath();c.fill();});}
+ c.globalAlpha=1;
+ const L5=5*k,x0=14,y0=H-16;c.strokeStyle=COL.mut;c.fillStyle=COL.mut;c.lineWidth=1.5;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+L5,y0);c.moveTo(x0,y0-4);c.lineTo(x0,y0+4);c.moveTo(x0+L5,y0-4);c.lineTo(x0+L5,y0+4);c.stroke();c.font='13px Inter, system-ui, sans-serif';c.fillText('5 Å',x0+L5+8,y0+4);}
+const NAMES=i=>i===0?'Ag at the center':i<13?(LIGV.includes(i-1)?'Ag under a ligand':'Ag on the bare surface'):EL[i]==='P'?'P':EL[i]==='C'?'C (methyl)':'H';
+function info(){const s=S.sel,G=S.G,nb=G.nb[s],nbond=nb.filter(([j])=>isBond(s,j)).length,allBond=BONDS.filter(([a,b])=>a===s||b===s).length,nrad=nb.length;
+ let near='';if(EL[s]==='M'){let m=1e9;LIG.forEach(l=>m=Math.min(m,dist(S.X[s],S.X[l.s])));near=`nearest P ${m.toFixed(2)} Å`;}else{let m=1e9;for(let i=0;i<13;i++)m=Math.min(m,dist(S.X[s],S.X[i]));near=`nearest Ag ${m.toFixed(2)} Å`;}
+ const bondTxt=allBond?`${allBond} bond edge${allBond>1?'s':''}, all single`:'no bond edges';
+ $('#sel').innerHTML=`<b>${NAMES(s)}</b>: ${bondTxt}; <b>${nrad}</b> atoms within 6 Å${nrad>50?', of which the nearest 50 are kept':''}; ${near}; speed ${norm(U[s]).toFixed(2)} Å per unit t.`;
+ $('#st').innerHTML=`<div>Pairs within 6 Å<b>${fmt(G.E)}</b></div><div>Messages per layer<b>${fmt(G.msg)}</b></div><div>Ag–P under 3 Å<b>${G.mp} of 6</b></div>`;}
+let SER=null;
+function series(){SER=[];for(let i=0;i<=50;i++){const g=graph(at(i/50));SER.push([i/50,g.E,g.mp]);}}
+function drawSpark(){const box=$('#spark');const W=box.clientWidth,H=box.clientHeight;if(!W||!SER||!COL.acc)return;
+ const ml=8,mr=8,top=18,gap=30,h1=(H-top-gap-22)*.6,h2=(H-top-gap-22)*.4,xs=t=>ml+t*(W-ml-mr);
+ const Emax=Math.max(...SER.map(s=>s[1])),Emin=Math.min(...SER.map(s=>s[1]));
+ const y1=e=>top+h1-(e-Emin)/(Emax-Emin||1)*h1,y2=m=>top+h1+gap+h2-(m/6)*h2;
+ const p1=SER.map((s,i)=>(i?'L':'M')+xs(s[0]).toFixed(1)+','+y1(s[1]).toFixed(1)).join(''),p2=SER.map((s,i)=>(i?'L':'M')+xs(s[0]).toFixed(1)+','+y2(s[2]).toFixed(1)).join('');
+ const xt=xs(S.t);
+ box.innerHTML=`<svg role="img" aria-label="Pairs within 6 Å and Ag–P contacts as t goes from 0 to 1"><text x="${ml}" y="12">Pairs within 6 Å, ${fmt(Emin)} to ${fmt(Emax)}</text><path d="${p1}" fill="none" stroke="${COL.acc}" stroke-width="2"/><text x="${ml}" y="${top+h1+gap-3}">Ag–P under 3 Å, 0 to 6</text><path d="${p2}" fill="none" stroke="${COL.vel}" stroke-width="2"/><line x1="${xt}" x2="${xt}" y1="${top-2}" y2="${H-18}" stroke="${COL.ink}" stroke-width="1" stroke-dasharray="3 3"/><text x="${ml}" y="${H-2}">t = 0</text><text x="${W-mr}" y="${H-2}" text-anchor="end">t = 1</text></svg>`;}
+view.onPick=i=>{S.sel=i;const o=[...$('#pick').options].find(o=>+o.value===i);$('#pick').value=o?o.value:'';info();view.dirty=true;};
+$('#t').oninput=e=>{S.playing=false;S.t=+e.target.value;update();};
+$('#pick').onchange=e=>{if(e.target.value==='')return;S.sel=+e.target.value;info();view.dirty=true;};
+$('#arr').onchange=e=>{S.arr=e.target.checked;view.dirty=true;};
+$('#all').onchange=e=>{S.all=e.target.checked;view.dirty=true;};
+$('#redraw').onclick=()=>{S.playing=false;draw0();series();update();};
+$('#play').onclick=()=>{if(reduce){S.t=1;update();return;}S.playing=true;S.t=0;update();let k=0;const tick=()=>{if(!S.playing)return;k++;S.t=k/25;update();if(k<25)setTimeout(tick,140);else S.playing=false;};setTimeout(tick,300);};
+
+/* radial basis figure */
+const K=64,DC=6,MU=Array.from({length:K},(_,k)=>Math.exp(-DC)+k*(1-Math.exp(-DC))/(K-1)),BETA=Math.pow(2/K*(1-Math.exp(-DC)),-2);
+const cutf=d=>d<=DC?.5*(Math.cos(Math.PI*d/DC)+1):0;
+const ek=(k,d)=>cutf(d)*Math.exp(-BETA*(Math.exp(-d)-MU[k])**2);
+let dval=2.45;
+function drawRBF(){const s=$('#rbf');const W=s.clientWidth,H=s.clientHeight;if(!W||!COL.acc)return;const ml=40,mr=14,mt=14,mb=34,xs=d=>ml+d/6.2*(W-ml-mr),ys=y=>H-mb-y*(H-mt-mb);
+ const act=MU.map((_,k)=>ek(k,dval));const amax=Math.max(...act);
+ let paths='';for(let k=0;k<K;k++){let p='';for(let i=0;i<=180;i++){const d=6.2*i/180;p+=(i?'L':'M')+xs(d).toFixed(1)+','+ys(ek(k,d)).toFixed(1);}const hot=act[k]>.25*amax&&amax>1e-6;paths+=`<path d="${p}" fill="none" stroke="${hot?COL.acc:COL.wire}" stroke-width="${hot?2:1}" opacity="${hot?1:.55}"/>`;}
+ let env='';for(let i=0;i<=120;i++){const d=6.2*i/120;env+=(i?'L':'M')+xs(d).toFixed(1)+','+ys(cutf(d)).toFixed(1);}
+ const ticks=[0,1,2,3,4,5,6].filter(t=>W>=520||t%2===0).map(t=>`<text x="${xs(t)}" y="${H-mb+18}" text-anchor="middle">${t}</text>`).join('');
+ s.innerHTML=`${paths}<path d="${env}" fill="none" stroke="${COL.ink}" stroke-width="1.4" stroke-dasharray="5 4"/><line x1="${xs(dval)}" x2="${xs(dval)}" y1="${mt}" y2="${H-mb}" stroke="${COL.vel}" stroke-width="2"/><text x="${W-mr}" y="${H-4}" text-anchor="end">distance (Å)</text><text x="${xs(6)}" y="${mt+12}" text-anchor="end">cutoff envelope φ(d), dashed</text>${ticks}`;
+ $('#strip').innerHTML=act.map(a=>`<span style="opacity:${(.08+.92*(amax>0?a/amax:0)).toFixed(3)}"></span>`).join('');
+ const hot=act.filter(a=>a>.25*amax).length;
+ $('#dcap').textContent=dval>DC?`Beyond 6 Å every bump is zero: the pair is not an edge.`:`At ${dval.toFixed(2)} Å, ${hot} of the 64 bumps respond strongly (strip: one cell per bump, left = shortest range). ${dval<2.6?'At short range, a change of 0.1 Å moves the pattern clearly.':'Toward the cutoff the bumps are broad and the envelope fades them out.'}`;}
+$('#d').oninput=e=>{dval=+e.target.value;$('#do').textContent=dval.toFixed(2)+' Å';drawRBF();};
+
+/* RDKit feature list (SI Table 3) */
+const FEAT=[['total degree','0–10, other',12],['formal charge','−5 to +5, other',12],['implicit valence','0–6, other',8],['hydrogen count','0–8, other',10],['hybridization','S, SP, SP2, SP3, SP2D, other',6],['radical electrons','0–4, other',6],['aromatic','yes or no',2],['in a ring','yes or no',2],['ring count, sizes 3–6','0–4, other',6]];
+$('#feat').innerHTML=FEAT.map(([k,b,n])=>`<span class="k">${k}</span><span><span class="bar" style="display:block;width:${(n/12*100).toFixed(0)}%"></span><span class="note">${b}</span></span><span class="n">${n}</span>`).join('')+`<span class="k"><b>total</b></span><span></span><span class="n"><b>64</b></span>`;
+
+/* equivariance toy */
+const NB=[['M',2.9,15],['M',2.9,88],['P',2.45,196],['M',4.1,140],['C',3.6,282]];
+const WT={M:.7,P:1.2,C:.5};
+let rot=0,mir=false;
+function drawEqv(){const s=$('#eqv');const W=s.clientWidth,H=s.clientHeight;if(!W||!COL.acc)return;const cx=W/2,cy=H/2+6,sc=Math.min(W,H)/11;
+ const pts=NB.map(([e,r,a])=>{const ang=((mir?-a:a)+rot)*Math.PI/180;return {e,r,x:r*Math.cos(ang),y:r*Math.sin(ang)};});
+ let wx=0,wy=0;pts.forEach(p=>{const f=WT[p.e]*Math.exp(-((p.r-2.6)**2)/1.2);wx+=f*(-p.x/p.r);wy+=f*(-p.y/p.r);});
+ const wl=Math.hypot(wx,wy),wang=(Math.atan2(wy,wx)*180/Math.PI+360)%360;
+ const X=x=>cx+x*sc,Y=y=>cy-y*sc;
+ const col={M:COL.M,P:COL.P,C:COL.C};
+ const lines=pts.map(p=>`<line x1="${cx}" y1="${cy}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="${COL.acc}" stroke-width="1.4" opacity=".7"/>`).join('');
+ const atoms=pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.e==='M'?13:p.e==='P'?11:9}" fill="${col[p.e]}"/><text x="${X(p.x*(p.r+1.05)/p.r)}" y="${Y(p.y*(p.r+1.05)/p.r)+4}" text-anchor="middle">${p.r.toFixed(2)} Å</text>`).join('');
+ const ax=X(wx*3.2),ay=Y(wy*3.2),ux=(ax-cx)/(Math.hypot(ax-cx,ay-cy)||1),uy=(ay-cy)/(Math.hypot(ax-cx,ay-cy)||1);
+ s.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${6*sc*0.78}" fill="none" stroke="${COL.wire}" stroke-dasharray="4 5"/>${lines}${atoms}<circle cx="${cx}" cy="${cy}" r="12" fill="${COL.M}" stroke="${COL.ink}" stroke-width="2"/><line x1="${cx}" y1="${cy}" x2="${ax-ux*7}" y2="${ay-uy*7}" stroke="${COL.vel}" stroke-width="3"/><path d="M${ax},${ay}L${ax-ux*12-uy*6},${ay-uy*12+ux*6}L${ax-ux*12+uy*6},${ay-uy*12-ux*6}Z" fill="${COL.vel}"/><text x="12" y="20">Atom i (outlined) and five neighbors; arrow: Σ s(d) r̂ᵢⱼ</text>`;
+ $('#eqcap').textContent=`Distances and the arrow's length (${wl.toFixed(2)}, toy units) never change. The arrow's direction, now ${wang.toFixed(0)}°, turns with the neighborhood${mir?' and flips with the mirror':''}. The weights are made up; the structure of the sum is the layer's.`;}
+$('#rot').oninput=e=>{rot=+e.target.value;$('#roto').textContent=rot+'°';drawEqv();};
+$('#mir').onchange=e=>{mir=e.target.checked;drawEqv();};
+
+function drawAll(){drawRBF();drawEqv();drawSpark();}
+['#rbf','#eqv','#spark'].forEach(id=>{const ro=new ResizeObserver(()=>drawAll());ro.observe($(id));});
+draw0();series();readCols();update();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols);
+const mo=new MutationObserver(readCols);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+const loop=()=>{if(view.dirty&&view.vis){render();view.dirty=false;}requestAnimationFrame(loop);};requestAnimationFrame(loop);
+}
+</script>
+
+<div class="sitefoot"><div class="sf-in">Thoughts? <a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a> &nbsp;·&nbsp; <a href="lignano_radial_prior.html">← Part 1: the prior</a> &nbsp;·&nbsp; <a href="../index.html">back to home</a></div></div>
+<script>
+(function () {
+  var root = document.documentElement, btn = document.getElementById('theme-btn'), saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  set(saved === 'dark' ? 'dark' : 'light');
+  function set(t){ root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '\u2600\ufe0f' : '\ud83c\udf19'; }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    set(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
