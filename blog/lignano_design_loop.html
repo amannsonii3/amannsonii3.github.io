@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive explainer: how a chemistry LLM is trained with SFT and GRPO to design ligated nanoclusters, and what each metric measures.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+<title>Closing the design loop · Aman Soni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: methods explainer, part 3 of a series on the author's site
+   IDEA a GRPO training step laid out like a lab scoring sheet: one prompt, eight answers, each scored and ranked
+   PICTURE the group of eight with reward bars and diverging advantage bars, redrawn on demand
+   COLOUR the site's tokens: white / navy ink, teal for reward, raspberry for "pushed down", CPK-free
+   TYPE IBM Plex Mono 600 headings + Inter, as on the site
+   LAYOUT laptop: header, pipeline strip, then group sheet 60% beside answer + controls; phone: title, strip, sheet, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1626);--ink:light-dark(#0b1f38,#e8eff7);--soft:light-dark(#3d5069,#c2d0e0);--mut:light-dark(#65778e,#8ba0b8);--acc:light-dark(#0e8f85,#3fd3c2);--accs:light-dark(rgba(14,143,133,.10),rgba(63,211,194,.12));--zone:light-dark(#f6f8fb,#0f2135);--line:light-dark(#e2e8f0,#1d3350);--neg:light-dark(#d6336c,#ff7aa2);--negs:light-dark(rgba(214,51,108,.10),rgba(255,122,162,.14));--wire:light-dark(#9fb0c4,#33506f);--mono:"IBM Plex Mono","SF Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--mono);font-weight:600;letter-spacing:-.03em;line-height:1.2;margin:0;color:var(--ink)}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+.phead{border-bottom:1px solid var(--line);padding-bottom:28px}
+.series{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);background:var(--accs);border-radius:5px;padding:3px 9px;margin-bottom:14px}
+.phead h1{font-size:clamp(30px,4vw,44px)}
+.lede{font-size:18px;color:var(--soft);max-width:72ch;margin:.7em 0 .4em}
+.pmeta{font-family:var(--mono);font-size:13px;color:var(--mut);margin:0}
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px;margin-bottom:22px;font-size:14px}
+.route span{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink)}
+.route span small{display:block;font-size:12px;color:var(--mut)}
+.route i{font-style:normal;color:var(--acc);font-weight:600}
+.route span.rw{border-color:var(--acc)}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:start}
+.sheet{background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.prompt{font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.prompt b{font-family:var(--mono);font-size:12px;color:var(--mut);font-weight:500;display:block}
+.ghead,.grow{display:grid;grid-template-columns:minmax(0,1.3fr) max-content minmax(0,1fr) 2.8em minmax(0,1fr) 3.4em;gap:8px 10px;align-items:center}
+.ghead .sp2{grid-column:span 2}
+.ghead{font-size:13px;color:var(--mut);padding:0 0 6px;border-bottom:1px solid var(--line)}
+.grow{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.grow:last-child{border-bottom:none}
+.gc b{display:block;font-weight:600;color:var(--ink)}
+.chip{display:inline-block;font-size:12px;border-radius:4px;padding:1px 6px;margin-top:2px;color:var(--mut);background:var(--bg);border:1px solid var(--line)}
+.chip.new{color:var(--acc);border-color:var(--acc)}
+.chip.bad{color:var(--neg);border-color:var(--neg)}
+.gv{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.gv span{color:var(--mut)}
+.bar{position:relative;height:18px;background:var(--bg);border-radius:3px}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--acc);border-radius:3px}
+.num{font:600 13px var(--mono);color:var(--ink);text-align:right;white-space:nowrap}
+.num.n{color:var(--neg)}
+.adv{position:relative;height:18px;background:var(--bg);border-radius:3px}
+.adv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--wire)}
+.adv i{position:absolute;top:0;bottom:0;border-radius:3px}
+.adv i.p{background:var(--acc)}
+.adv i.n{background:var(--neg)}
+.gsum{margin-top:10px;font-size:14px;color:var(--soft)}
+.gsum b{color:var(--ink);font-family:var(--mono)}
+.answer{background:var(--zone);border-left:2px solid var(--acc);padding:14px 16px;border-radius:0 8px 8px 0}
+.answer h2{font-size:18px;margin-bottom:6px}
+.answer p{margin:0 0 .5em;color:var(--soft)}
+.answer p:last-child{margin:0}
+.ctl{display:grid;gap:12px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.row label{font-size:14px;color:var(--mut)}
+.row output{font:600 15px var(--mono);white-space:nowrap;min-width:4.6em}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--acc);height:28px}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.note{font-size:14px;color:var(--mut)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;border-top:1px solid var(--line);padding-top:clamp(24px,3vw,40px)}
+.step h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px}
+.step p{margin:.7em 0;max-width:66ch;color:var(--soft)}
+.step p b,.step li b{color:var(--ink)}
+.eq{overflow-x:auto;overflow-y:hidden;margin:10px 0;padding:4px 0}
+.sticky{position:sticky;top:12px}
+.fig{position:relative;min-height:300px;background:var(--zone);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+.tok{font:14px/1.9 var(--mono);background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}
+.tok .q{color:var(--mut)}
+.tok .a{background:var(--accs);color:var(--ink);border-radius:3px;padding:1px 2px}
+.tok .lab{display:block;font:500 12px var(--mono);color:var(--mut);margin:6px 0 2px}
+.res h3{font-size:15px;margin:14px 0 6px}
+.res h3:first-child{margin-top:0}
+.rrow{display:grid;grid-template-columns:minmax(7.5em,max-content) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.rrow .rb{height:14px;background:var(--zone);border-radius:3px;position:relative}
+.rrow .rb i{position:absolute;inset:0 auto 0 0;background:var(--wire);border-radius:3px}
+.rrow.fin .rb i{background:var(--acc)}
+.rrow .v{font-family:var(--mono);text-align:right;white-space:nowrap}
+.rrow .k{color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink)}
+td{color:var(--soft)}
+td b{color:var(--ink)}
+td.n{font-family:var(--mono);font-size:14px;color:var(--ink);white-space:nowrap}
+.full{border-top:1px solid var(--line);padding-top:clamp(24px,3vw,40px)}
+.full h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:8px}
+.full>p{color:var(--soft);max-width:80ch}
+.full h3{font-size:16px;margin:22px 0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+ul{padding-left:1.2em;margin:.6em 0;color:var(--soft)}
+li{margin:.45em 0}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--zone);stroke-width:4px}
+.srcs{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+.srcs p{margin:.4em 0;max-width:90ch}
+@media(max-width:860px){.hero,.step,.two{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.ghead{display:none}.grow{grid-template-columns:minmax(0,1fr) 2.8em minmax(0,1fr) 3.4em;row-gap:6px}.gc{grid-column:1/-1}.gv{grid-column:1/-1}}
+</style>
+<style>
+.sitebar{padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px));font-family:"IBM Plex Mono","SF Mono",Consolas,monospace;font-size:13px}
+.sb-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1200px;margin:0 auto}
+.sitebar .back{color:var(--mut);text-decoration:none;margin-right:auto}
+.sitebar .back:hover{color:var(--acc)}
+.sitebar .next{color:var(--acc);text-decoration:none}
+.theme-btn{background:none;border:1px solid var(--line);color:var(--ink);width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center}
+.theme-btn:hover{border-color:var(--acc);background:var(--accs)}
+.sitefoot{padding:8px max(5vw,16px,env(safe-area-inset-right,0px)) 44px max(5vw,16px,env(safe-area-inset-left,0px));font-family:"IBM Plex Mono","SF Mono",Consolas,monospace;font-size:13px;color:var(--mut)}
+.sitefoot a{color:var(--acc);text-decoration:none;font-weight:500}
+.sf-in{max-width:1200px;margin:0 auto}
+</style>
+</head>
+<body>
+<nav class="sitebar"><div class="sb-in"><a class="back" href="../index.html#writing">← back to home</a><a class="next" href="lignano_velocity_network.html">← Part 2: the network</a><button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button></div></nav>
+
+
+<header class="band phead"><div class="wrap">
+<span class="series">Research notes</span>
+<h1>Closing the design loop</h1>
+<p class="lede">The first two parts built a model that turns a composition into a 3D cluster. This one adds a chemistry LLM that chooses the composition from a request such as "an Au cluster with a d-band center of 6.5 eV", trained first by imitation and then by reinforcement learning against the structures it produces. It ends with what every number in the paper measures.</p>
+<p class="pmeta">Part 3 of 3 · answers in the demo are simulated</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+ <div class="route" aria-label="How one answer is scored">
+  <span>Prompt<small>target Δε<sub>d</sub></small></span><i>→</i>
+  <span>LLM<small>8 answers, JSON</small></span><i>→</i>
+  <span>Flow matching<small>3D structure, 50 steps</small></span><i>→</i>
+  <span>MACE<small>relax, ≤ 500 steps</small></span><i>→</i>
+  <span>g-xTB<small>realized Δε<sub>d</sub></small></span><i>→</i>
+  <span class="rw">Reward<small>then advantage</small></span>
+ </div>
+ <div class="hero">
+  <div class="sheet">
+   <div class="prompt"><b>Prompt</b>Design an Au nanocluster with a Fermi–d-band-center gap of 6.50 eV.</div>
+   <div class="ghead"><span>Answer</span><span>Realized Δε<sub>d</sub></span><span class="sp2">Reward</span><span class="sp2">Advantage</span></div>
+   <div id="rows"></div>
+   <div class="gsum" id="gsum"></div>
+  </div>
+  <div>
+   <div class="answer"><h2>Each answer is judged against its siblings</h2>
+   <p>GRPO samples eight answers to the same prompt and scores each one by building and calculating it. An answer's <b>advantage</b> is how far its reward sits above or below the group's average, in units of the group's spread.</p>
+   <p>Answers above the average become more likely; those below become less likely. No separate network has to predict what a good reward would be: the other seven answers set the bar.</p></div>
+   <div class="ctl">
+    <div class="row"><span class="seg" role="group" aria-label="Model stage"><button id="pS" aria-pressed="false">After SFT</button><button id="pG" aria-pressed="true">After GRPO</button></span></div>
+    <label class="chk"><input id="nov" type="checkbox" checked>Novelty term in the reward</label>
+    <div class="row"><button id="again">Draw eight new answers</button></div>
+    <p class="note">Simulated: each stage's answers are drawn to match the paper's error, validity and novelty for that stage. Compositions are illustrative, not model outputs.</p>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>Stage 1: learn by imitation</h2>
+  <p>The model starts as GraniteChem, an 8-billion-parameter language model adapted to chemistry. Supervised fine-tuning (SFT) shows it <b>698,597</b> prompt–answer pairs built from the Ag and Au part of the dataset: a request naming a target value, and the composition in the dataset that has that value. It trains for 3 epochs, 8,190 steps.</p>
+  <p>The answer is always the same small JSON: the metal, the number of metal atoms, the ligand as SMILES, and the number of ligands. Prompts can also fix part of the answer, such as the metal or the ligand, leaving the model to complete the rest.</p>
+  <p>The loss is ordinary next-token cross-entropy, counted only on the answer:</p>
+  <div class="eq">\[ \mathcal L_{\text{SFT}}=-\sum_{t\,\in\,\text{answer}}\log \pi_\theta\big(a_t\mid \text{prompt},\,a_{&lt;t}\big) \]</div>
+  <p>This teaches the format and the rough link between composition and property, but two things are missing. The loss has no notion of eV: an answer 0.1 eV off and one 2 eV off are both just "wrong tokens". And the model never sees what happens to its own answers once they are built.</p>
+ </div>
+ <div>
+  <div class="tok" aria-label="Example training pair with the loss region marked">
+   <span class="lab">Prompt (no loss)</span><span class="q">Design an Au nanocluster with a Fermi–d-band-center gap of 6.50 eV.</span>
+   <span class="lab">Answer (loss on every token)</span><span class="a">{"metal": "Au", "n_atoms_metal": 25, "ligand": "c1ccc(P(c2ccccc2)c2ccccc2)cc1", "n_ligands": 10}</span>
+  </div>
+  <p class="cap">Format illustration. The composition shown is an example, not a dataset entry.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>Stage 2: learn from its own answers</h2>
+  <p>Group relative policy optimization (GRPO) starts from the best SFT checkpoint and uses <b>7,960</b> new prompts. For each prompt q it samples G = 8 answers o<sub>i</sub> at temperature 1, scores them, and normalizes each reward within its group:</p>
+  <div class="eq">\[ \hat A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_8)}{\operatorname{std}(r_1,\dots,r_8)} \]</div>
+  <p>Every token of answer i is then pushed in the direction of its advantage, by a clipped amount, as in PPO:</p>
+  <div class="eq">\[ J(\theta)=\mathbb E\Big[\textstyle\sum_{i,t}\min\big(\rho_{i,t}\hat A_i,\ \operatorname{clip}(\rho_{i,t},1-\epsilon,1+\epsilon)\,\hat A_i\big)\Big],\qquad \rho_{i,t}=\frac{\pi_\theta(o_{i,t}\mid q,o_{i,&lt;t})}{\pi_{\text{old}}(o_{i,t}\mid q,o_{i,&lt;t})} \]</div>
+  <p>The clip (ε = 0.2) stops one update from moving any token's probability too far. The paper uses DAPO, a GRPO variant, and sets the usual penalty for drifting away from the SFT model to zero (β = 0).</p>
+  <p>If all eight answers score the same, every advantage is zero and the prompt teaches nothing. That is why the spread inside a group matters more than the absolute reward.</p>
+ </div>
+ <div>
+  <div class="scroll"><table>
+   <thead><tr><th>GRPO run (SI Table 12)</th><th>Value</th></tr></thead>
+   <tbody>
+    <tr><td>Prompts · answers per prompt</td><td class="n">7,960 · 8</td></tr>
+    <tr><td>Answers per update</td><td class="n">16 prompts × 8 = 128</td></tr>
+    <tr><td>Updates · epochs</td><td class="n">995 · 2</td></tr>
+    <tr><td>Answers built and scored</td><td class="n">127,360</td></tr>
+    <tr><td>Clip ε · KL weight β</td><td class="n">0.2 · 0</td></tr>
+    <tr><td>Learning rate</td><td class="n">1 × 10⁻⁶, constant</td></tr>
+    <tr><td>Hardware · time</td><td class="n">64 × A100 · ~48 h</td></tr>
+    <tr><td>Mean training reward, property only</td><td class="n">0.62 → 0.91</td></tr>
+    <tr><td>Mean training reward, with novelty</td><td class="n">0.61 → 1.03 (max 1.2)</td></tr>
+   </tbody></table></div>
+  <p class="cap">127,360 = 7,960 prompts × 8 answers × 2 epochs = 995 updates × 128, so every answer was built by the flow-matching model, relaxed and calculated.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap step">
+ <div>
+  <h2>The reward</h2>
+  <p>Every answer gets one number. Anything that fails gets zero: an answer that can't be parsed, a cluster that falls apart during relaxation, or a g-xTB calculation that doesn't converge. Otherwise the reward is a bell curve in the error, multiplied by a novelty factor:</p>
+  <div class="eq">\[ r=\begin{cases}0 &amp; \text{if invalid}\\[2pt] m\cdot\exp\!\Big(-\dfrac{(\Delta\varepsilon_d^{\text{obs}}-\Delta\varepsilon_d^{\text{target}})^2}{\sigma^2}\Big) &amp; \text{otherwise}\end{cases}\qquad \sigma=0.5\ \text{eV} \]</div>
+  <div class="eq">\[ m=\begin{cases}1.2 &amp; \text{composition not in the training set}\\ 0.8 &amp; \text{otherwise}\end{cases} \]</div>
+  <p><b>Why a novelty term.</b> With the property reward alone, the model found a few compositions that reliably hit and kept repeating them: only 23.8% of its answers were new. Multiplying instead of adding means a new answer still has to be valid and close to the target to earn anything.</p>
+  <p><b>The trade it sets up.</b> A new composition beats a perfect known one whenever 1.2·e<sup>−e²/σ²</sup> &gt; 0.8, that is, when its error e is below σ·√ln 1.5 ≈ 0.32 eV. Inside that window, the model prefers new and slightly off to known and exact, which explains the small loss in accuracy.</p>
+  <p><b>Why σ = 0.5 eV is gentle.</b> A perfect answer earns 1.00 and one 0.1 eV off still earns 0.96. The bell mostly pushes answers from far to near; the group normalization above is what still separates good from very good.</p>
+  <p class="note">The reward relies on g-xTB matching DFT. Against ωB97M-V/def2-TZVPPD, its d-band values ranked structures with Spearman ρ = 0.79 for Ag and 0.87 for Au; only metal–property pairs with ρ ≥ 0.6 were used for training.</p>
+ </div>
+ <div class="sticky">
+  <div class="fig"><svg id="rc" role="img" aria-label="Reward against error for new and known compositions"></svg></div>
+  <div class="ctl"><div class="row"><label for="err">Error from target</label><input id="err" type="range" min="0" max="1.2" step="0.01" value="0.25"><output id="erro">0.25 eV</output></div></div>
+  <p class="cap" id="rcap"></p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap two full">
+ <div>
+  <h2>The property reward halves the error; the novelty term buys back diversity</h2>
+  <p class="note">Table 1 of the paper: 3,130 test prompts on the Ag/Au design space. Success@n is the share of prompts whose realized value lands within n eV of the target.</p>
+  <div class="res" id="res"></div>
+ </div>
+ <div>
+  <h3>What the three rows show</h3>
+  <ul>
+   <li><b>SFT to GRPO, property reward:</b> the error falls from 0.254 to 0.107 eV and Success@0.1 eV doubles, but novelty stays at about a quarter. Reinforcement sharpened the model onto compositions it already knew.</li>
+   <li><b>Adding the novelty term:</b> 97.8% of compositions are new, while the error rises only to 0.139 eV. Success@0.25 eV stays at 87.8%.</li>
+   <li><b>Validity</b> of the answers rises from 85.3% after SFT to 96.4% in the final model: the 3,017 valid compositions out of 3,130 prompts. Answers that fall apart earn nothing, so the model learns to avoid them.</li>
+   <li><b>Constraints:</b> when the prompt fixes the metal or the ligand, the final model respects it in 100.0% of answers.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap full">
+ <h2>What each number measures</h2>
+ <p>The paper reports two sets of metrics: one for the flow-matching model on its own, and one for the LLM's designs. They count different things, which is why numbers like 99.4% valid and 0.3% failed don't add up to 100.</p>
+ <h3>Flow-matching model, 1,430 test compositions</h3>
+ <div class="scroll"><table>
+  <thead><tr><th>Metric</th><th>What it counts</th><th>Result</th></tr></thead>
+  <tbody>
+   <tr><td><b>Validity</b></td><td>For each composition, the share of its generated structures that pass all four checks below; then the average over compositions.</td><td class="n">97.5% as generated<br>99.4% after MACE</td></tr>
+   <tr><td><b>Failure rate</b></td><td>Compositions for which not a single valid structure came out.</td><td class="n">0.3% (4 of 1,430)<br>CFT: 17.7%</td></tr>
+   <tr><td><b>Cost per structure</b></td><td>Generation plus relaxation, discarded attempts included. Flow matching on a GPU (RTX 2080 Ti), CFT on a CPU.</td><td class="n">22.9 s<br>CFT: 57.6 s</td></tr>
+   <tr><td><b>Relaxation steps</b></td><td>Median BFGS steps until MACE converges; fewer means the generated structure started closer to a minimum.</td><td class="n">125<br>CFT: 186</td></tr>
+   <tr><td><b>Property match</b></td><td>1-Wasserstein distance between generated and reference property distributions, per metal and property, against reference spreads of 0.25–0.43 eV.</td><td class="n">≤ 0.05 eV, all 8 pairs</td></tr>
+  </tbody></table></div>
+ <div class="two" style="margin-top:6px">
+  <div>
+   <h3>The four validity checks</h3>
+   <ul>
+    <li><b>Attached:</b> every phosphorus lies within 1.20 × (r<sub>P</sub> + r<sub>M</sub>) of some metal atom.</li>
+    <li><b>Clash-free:</b> no two atoms closer than 0.65 × the sum of their covalent radii; metal–metal pairs excluded.</li>
+    <li><b>Converged:</b> MACE relaxation reaches 0.05 eV/Å within 500 BFGS steps.</li>
+    <li><b>Intact:</b> after relaxation, the ligands still have their original bonds.</li>
+   </ul>
+   <p class="note">MACE fixes most near-misses: of 109 unattached structures, 91 became attached, while 5 attached ones came loose. Validity as generated drops with crowding, from 99.8% with one ligand to 72.5% with twelve.</p>
+  </div>
+  <div>
+   <h3>The thresholds in ångströms</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Pair</th><th>Rule</th><th>Cut-off</th></tr></thead>
+    <tbody>
+     <tr><td>Ag–P</td><td>attached below</td><td class="n">3.02 Å</td></tr>
+     <tr><td>Au–P</td><td>attached below</td><td class="n">2.92 Å</td></tr>
+     <tr><td>C–C</td><td>clash below</td><td class="n">0.99 Å</td></tr>
+     <tr><td>C–H</td><td>clash below</td><td class="n">0.70 Å</td></tr>
+     <tr><td>H–H</td><td>clash below</td><td class="n">0.40 Å</td></tr>
+    </tbody></table></div>
+   <p class="note">Computed from Cordero's covalent radii (H 0.31, C 0.76, P 1.07, Au 1.36, Ag 1.45 Å). Typical Au–P bonds are about 2.3 Å, so "attached" allows some slack, and the clash rule only catches atoms that nearly sit on top of each other.</p>
+  </div>
+ </div>
+ <h3>LLM designs, 3,130 test prompts</h3>
+ <div class="scroll"><table>
+  <thead><tr><th>Metric</th><th>What it counts</th><th>SFT → final</th></tr></thead>
+  <tbody>
+   <tr><td><b>Validity</b></td><td>Answers that parse, build, survive relaxation and give a converged g-xTB value.</td><td class="n">85.3% → 96.4%</td></tr>
+   <tr><td><b>MAE</b></td><td>Mean absolute gap between requested and realized Δε<sub>d</sub>.</td><td class="n">0.254 → 0.139 eV</td></tr>
+   <tr><td><b>Success@0.1 / @0.25 eV</b></td><td>Share of prompts whose realized value lands within 0.1 or 0.25 eV of the target.</td><td class="n">28.8% → 48.2%<br>69.3% → 87.8%</td></tr>
+   <tr><td><b>Novelty</b></td><td>Share of generated compositions (metal, core size, ligand, ligand count) not found in the training set. An exact match counts as known.</td><td class="n">24.9% → 97.8%</td></tr>
+   <tr><td><b>Constraints</b></td><td>When the prompt fixes the metal or the ligand, answers that respect it.</td><td class="n">100.0% (final)</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap full">
+ <h2>Limits worth knowing</h2>
+ <div class="two">
+  <ul>
+   <li><b>Novelty is an exact-match test.</b> A known cluster with one more ligand counts as new. How far the new compositions are from known ones hasn't been measured.</li>
+   <li><b>The reward is only as good as g-xTB.</b> Its ranking agrees with DFT on the training data, but its behavior on new compositions hasn't been checked in depth, and the model may partly learn the pipeline's quirks.</li>
+  </ul>
+  <ul>
+   <li><b>No reward for stability or synthesis.</b> A valid, on-target composition can still be thermodynamically unlikely or impossible to make.</li>
+   <li><b>Ag and Au only.</b> The flow-matching model covers eight metals; the reinforcement loop has so far been trained on two.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer class="band srcs"><div class="wrap">
+ <p>Built from <i>Designing Ligated Nanoclusters with Flow Matching and Natural Language</i> (Schaufelberger, Hartgers, Mismetti, Schlama, Soni et al., 2026), main text, Table 1 and SI C–E. GRPO: <a href="https://arxiv.org/abs/2402.03300">Shao et al., 2024</a>. DAPO: <a href="https://arxiv.org/abs/2503.14476">Yu et al., 2025</a>.</p>
+ <p>The answers in the demo are simulated to match each stage's reported error, validity and novelty; their compositions are illustrative.</p>
+</div></footer>
+</main>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+let seed=20261212;
+const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+const gauss=()=>{let u=rnd();while(u<1e-12)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*rnd());};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const SIG=0.5,TARGET=6.5;
+const STAGE={sft:{mae:.254,valid:.853,novel:.249},grpo:{mae:.139,valid:.964,novel:.978}};
+const LIG=['PPh₃','PMe₃','PEt₃','P(t-Bu)₃','PCy₃','P(OPh)₃','PPh₂Me'];
+const CORE=[13,20,25,38,44,55];
+const FAIL=['could not be parsed','fell apart in relaxation','g-xTB did not converge'];
+const S={stage:'grpo',nov:true,G:[]};
+const reward=g=>g.valid?(S.nov?(g.novel?1.2:.8):1)*Math.exp(-(g.err*g.err)/(SIG*SIG)):0;
+function draw(){const P=STAGE[S.stage],s=P.mae*Math.sqrt(Math.PI/2);S.G=[];
+ for(let i=0;i<8;i++){const valid=rnd()<P.valid,novel=rnd()<P.novel,err=Math.abs(gauss())*s,sign=rnd()<.5?-1:1;
+  S.G.push({valid,novel,err,val:TARGET+sign*err,sign,comp:`Au${sub(pick(CORE))} · ${4+Math.floor(rnd()*9)} × ${pick(LIG)}`,fail:pick(FAIL)});}
+ render();}
+const sub=n=>String(n).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[+d]).join('');
+function render(){const r=S.G.map(reward),n=r.length,mean=r.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(r.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
+ const A=r.map(x=>sd>1e-9?(x-mean)/sd:0),AM=2.5;
+ $('#rows').innerHTML=S.G.map((g,i)=>{const a=A[i],w=Math.min(Math.abs(a)/AM,1)*50;
+  const status=g.valid?`<span class="chip${g.novel?' new':''}">${g.novel?'new':'known'}</span>`:`<span class="chip bad">${g.fail}</span>`;
+  const val=g.valid?`${g.val.toFixed(2)} eV <span>(${g.sign>0?'+':'−'}${g.err.toFixed(2)})</span>`:'<span>none</span>';
+  const ab=a>=0?`<i class="p" style="left:50%;width:${w}%"></i>`:`<i class="n" style="left:${50-w}%;width:${w}%"></i>`;
+  const at=a>=0?`<span class="num">+${a.toFixed(2)}</span>`:`<span class="num n">−${Math.abs(a).toFixed(2)}</span>`;
+  return `<div class="grow"><div class="gc"><b>${g.comp}</b>${status}</div><div class="gv">${val}</div><div class="bar"><i style="width:${(r[i]/1.2*100).toFixed(1)}%"></i></div><span class="num">${r[i].toFixed(2)}</span><div class="adv">${ab}</div>${at}</div>`;}).join('');
+ const up=A.filter(a=>a>0).length,down=A.filter(a=>a<0).length;
+ $('#gsum').innerHTML=sd>1e-9?`Group mean <b>${mean.toFixed(2)}</b> · spread <b>${sd.toFixed(2)}</b> · <b>${up}</b> answers made more likely, <b>${down}</b> less likely.`:`All eight rewards are equal, so every advantage is zero: this prompt teaches nothing.`;}
+function stage(s){S.stage=s;$('#pS').setAttribute('aria-pressed',s==='sft');$('#pG').setAttribute('aria-pressed',s==='grpo');draw();}
+$('#pS').onclick=()=>stage('sft');$('#pG').onclick=()=>stage('grpo');
+$('#nov').onchange=e=>{S.nov=e.target.checked;render();drawRC();};
+$('#again').onclick=draw;
+
+/* reward curve */
+let COL={};const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+function readCols(){const m={acc:'--acc',neg:'--neg',ink:'--ink',mut:'--mut',wire:'--wire'};for(const k in m){probe.style.color=`var(${m[k]})`;COL[k]=getComputedStyle(probe).color;}drawRC();}
+let ev=.25;
+function drawRC(){const s=$('#rc');const W=s.clientWidth,H=s.clientHeight;if(!W||!COL.acc)return;
+ const ml=40,mr=16,mt=16,mb=36,xs=e=>ml+e/1.2*(W-ml-mr),ys=y=>H-mb-y/1.25*(H-mt-mb);
+ const curve=m=>{let p='';for(let i=0;i<=120;i++){const e=1.2*i/120;p+=(i?'L':'M')+xs(e).toFixed(1)+','+ys(m*Math.exp(-e*e/.25)).toFixed(1);}return p;};
+ const xo=.5*Math.sqrt(Math.log(1.5));
+ const grid=[0,.4,.8,1.2].map(y=>`<line x1="${ml}" x2="${W-mr}" y1="${ys(y)}" y2="${ys(y)}" stroke="${COL.wire}" stroke-width=".6" opacity=".6"/><text x="${ml-8}" y="${ys(y)+4}" text-anchor="end">${y.toFixed(1)}</text>`).join('');
+ const xt=[0,.25,.5,.75,1].filter((t,i)=>W>=520||i%2===0).map(t=>`<text x="${xs(t)}" y="${H-mb+18}" text-anchor="middle">${t}</text>`).join('');
+ const nar=W<520,lx=W-mr-(nar?132:190),ly=nar?ys(.78):mt+14,leg=[[COL.acc,nar?'new, × 1.2':'new composition, × 1.2',''],[COL.neg,nar?'known, × 0.8':'known composition, × 0.8',''],[COL.mut,nar?'no novelty':'no novelty term','5 4']].map(([c,t,d],i)=>`<line x1="${lx}" x2="${lx+22}" y1="${ly+i*20}" y2="${ly+i*20}" stroke="${c}" stroke-width="2.5" ${d?`stroke-dasharray="${d}"`:''}/><text x="${lx+30}" y="${ly+i*20+4}">${t}</text>`).join('');
+ const rN=1.2*Math.exp(-ev*ev/.25),rK=.8*Math.exp(-ev*ev/.25),rP=Math.exp(-ev*ev/.25);
+ s.innerHTML=`${grid}${xt}
+ <path d="${curve(1)}" fill="none" stroke="${COL.mut}" stroke-width="1.5" stroke-dasharray="5 4"/>
+ <path d="${curve(.8)}" fill="none" stroke="${COL.neg}" stroke-width="2.5"/>
+ <path d="${curve(1.2)}" fill="none" stroke="${COL.acc}" stroke-width="2.5"/>
+ <line x1="${ml}" x2="${xs(xo)}" y1="${ys(.8)}" y2="${ys(.8)}" stroke="${COL.ink}" stroke-width="1" stroke-dasharray="2 3"/>
+ <line x1="${xs(xo)}" x2="${xs(xo)}" y1="${ys(.8)}" y2="${H-mb}" stroke="${COL.ink}" stroke-width="1" stroke-dasharray="2 3"/>
+ <text x="${xs(xo)+6}" y="${ys(.8)-8}">${W<520?"new wins below "+xo.toFixed(2)+" eV":"new beats a perfect known answer below "+xo.toFixed(2)+" eV"}</text>
+ <line x1="${xs(ev)}" x2="${xs(ev)}" y1="${mt}" y2="${H-mb}" stroke="${COL.ink}" stroke-width="1.5"/>
+ <circle cx="${xs(ev)}" cy="${ys(rN)}" r="5" fill="${COL.acc}"/><circle cx="${xs(ev)}" cy="${ys(rK)}" r="5" fill="${COL.neg}"/>
+ ${leg}
+ <text x="${W-mr}" y="${H-4}" text-anchor="end">error from target (eV)</text><text x="${ml}" y="${mt-2}">reward</text>`;
+ $('#rcap').innerHTML=`At ${ev.toFixed(2)} eV off: a new composition earns <b>${rN.toFixed(2)}</b>, a known one <b>${rK.toFixed(2)}</b>, and without the novelty term any valid answer earns <b>${rP.toFixed(2)}</b>. `;}
+$('#err').oninput=e=>{ev=+e.target.value;$('#erro').textContent=ev.toFixed(2)+' eV';drawRC();};
+const ro=new ResizeObserver(()=>drawRC());ro.observe($('#rc'));
+
+/* results bars (Table 1) */
+const T=[['MAE (eV), lower is better',[['SFT',.254],['GRPO, property',.107],['+ novelty',.139]],.3,v=>v.toFixed(3)],
+ ['Success@0.1 eV',[['SFT',28.8],['GRPO, property',58.6],['+ novelty',48.2]],100,v=>v.toFixed(1)+'%'],
+ ['Success@0.25 eV',[['SFT',69.3],['GRPO, property',92.7],['+ novelty',87.8]],100,v=>v.toFixed(1)+'%'],
+ ['Novelty',[['SFT',24.9],['GRPO, property',23.8],['+ novelty',97.8]],100,v=>v.toFixed(1)+'%']];
+$('#res').innerHTML=T.map(([h,rows,max,f])=>`<h3>${h}</h3>`+rows.map(([k,v],i)=>`<div class="rrow${i===2?' fin':''}"><span class="k">${k}</span><span class="rb"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><span class="v">${f(v)}</span></div>`).join('')).join('');
+
+readCols();draw();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols);
+const mo=new MutationObserver(readCols);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+}
+</script>
+
+<div class="sitefoot"><div class="sf-in">Thoughts? <a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a> &nbsp;·&nbsp; <a href="lignano_velocity_network.html">← Part 2: the network</a> &nbsp;·&nbsp; <a href="../index.html">back to home</a></div></div>
+<script>
+(function () {
+  var root = document.documentElement, btn = document.getElementById('theme-btn'), saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  set(saved === 'dark' ? 'dark' : 'light');
+  function set(t){ root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '\u2600\ufe0f' : '\ud83c\udf19'; }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    set(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
