@@ -377,8 +377,6 @@ footer{
       </div>
     </div>
 
-    <div class="badge"><span class="dot"></span> Upcoming secondment at the University of Turku, Finland · <a href="https://utu.fi/en/people/milica-todorovic">Prof. Milica Todorović</a></div>
-
     <p class="tagline">
       I build <strong>machine-learning tools for atomistic chemistry</strong>, then spend a suspicious
       amount of time working out when they can be trusted.
@@ -412,29 +410,26 @@ footer{
   <section id="about">
     <h2 class="sec-title">About</h2>
     <p>
-      I'm a PhD student at the <a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a> at ETH Zürich,
-      working with Prof. Kjell Jorner. Most of my time goes into <strong>machine-learned interatomic
-      potentials</strong> (MLIPs): models that get you close to electronic-structure accuracy for something
-      like a rounding error of the cost. That buys enough compute to ask questions plain DFT would take three
-      months to politely decline.
+      I am a PhD student with Prof. Kjell Jorner at <a href="https://dcl.ethz.ch/">ETH Zürich</a>. Most of my
+      time goes into describing the nature of reality from the quantum dance of eigenstates and eigenvalues.
     </p>
     <p>
-      These days I work on <strong>catalysis at the nanoscale</strong>: metal nanoparticles and clusters,
-      where the interesting chemistry happens in places that are awkward to model. Universal potentials can
-      cover that ground quickly. Whether they are running in the right direction is the actual research question.
+      I am currently working on <strong>catalysis at the nanoscale</strong>: metal nanoparticles and clusters,
+      where the interesting chemistry happens in places that are awkward to model.
     </p>
     <p>
-      I like the point where simulation, machine learning and experiment have to agree with each other,
-      mostly because they rarely do on the first try. Most of this happens on ETH's Euler cluster and CSCS
-      Clariden, usually while I'm asleep.
+      My overall focus is <strong>machine learning for ligated nanoparticle catalysts</strong>, from generating
+      reaction datasets with physics-based methods to predicting reactivity and generating novel catalysts, up
+      to the point where simulations, machine learning and experiments agree with each other! Most of this
+      happens on a cluster, often while I'm asleep.
     </p>
 
     <div class="stack">
-      <div class="stack-label">Things I open daily</div>
+      <div class="stack-label">Things my brain connects to daily</div>
       <div class="chips">
-        <span class="chip">MACE</span><span class="chip">UMA</span><span class="chip">ORB</span>
-        <span class="chip">VASP</span><span class="chip">Quantum ESPRESSO</span>
-        <span class="chip">ASE</span><span class="chip">LAMMPS</span><span class="chip">PyTorch</span>
+        <span class="chip">MACE</span><span class="chip">UMA</span>
+        <span class="chip">VASP</span>
+        <span class="chip">ASE</span><span class="chip">PyTorch</span>
         <span class="chip">Python</span><span class="chip">HPC · Euler · Clariden</span>
       </div>
     </div>
@@ -444,8 +439,7 @@ footer{
   <section id="news">
     <h2 class="sec-title">News</h2>
     <ul class="news">
-      <li><time>Upcoming</time><span>Visiting the University of Turku, Finland, for a secondment with Prof. Milica Todorović.</span></li>
-      <li><time>Dec 2026</time><span>Presented our work on designing ligated nanoclusters with flow matching and natural language at NeurIPS 2026 in Paris.</span></li>
+      <li><time>Dec 2026</time><span>Presented our work on designing ligated nanoclusters with flow matching and natural language at EurIPS 2026 in Paris.</span></li>
       <li><time>Jul 2026</time><span>Moved to Delft for a secondment with Prof. Kevin Rossi. New country, same clusters.</span></li>
       <li><time>Jun 2026</time><span>Took a poster on benchmarking universal MLIPs for ligand-coated nanoclusters to the ICTP–MARVEL College in Trieste.</span></li>
       <li><time>Jan 2026</time><span>Our Ru single-atom-doped IrOₓ paper landed in <em>ACS Catalysis</em>.</span></li>
@@ -464,7 +458,7 @@ footer{
         <h3>Machine learning for catalyst design</h3>
         <div class="place">PhD · <a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a>, ETH Zürich · <a href="https://chab.ethz.ch/en/research/faculty/person-detail.kjorner.html">Prof. Kjell Jorner</a></div>
         <p>
-          Developing and testing machine-learned interatomic potentials and generative models for metal
+          Testing and tweaking machine-learned interatomic potentials and generative models for metal
           nanoparticle catalysts.
         </p>
       </div>
@@ -480,11 +474,11 @@ footer{
 
       <div class="item">
         <div class="item-date">Feb–Jul 2025</div>
-        <h3>Does attention actually learn any chemistry?</h3>
+        <h3>Does attention actually help MLIPs?</h3>
         <div class="place">Remote internship · DTU · <a href="https://orbit.dtu.dk/en/persons/arghya-bhowmik">Prof. Arghya Bhowmik</a></div>
         <p>
           Rewired the MACE architecture to predict band gap as a global intensive property, trained 64×L2 and
-          64×L3 models from scratch on QMOF and MPtrj, then compared node-level contributions against
+          64×L3 models from scratch on QMOF and MPtrj, then compared atom-node level contributions against
           DFT elemental DOS contributions to see whether attention weights carry real chemical signal or just
           look convincing in a heatmap.
         </p>
@@ -492,20 +486,22 @@ footer{
 
       <div class="item">
         <div class="item-date">Jan 2024 – May 2025</div>
-        <h3>Resource-efficient fine-tuning of MACE for Mo-doped NiFe₂O₄ spinels</h3>
+        <h3>Resource-efficient fine-tuning of MACE</h3>
         <div class="place">Master's thesis · IIT (BHU) Varanasi · <a href="https://www.iitbhu.ac.in/dept/chy/people/isinhaapc">Prof. Indrajit Sinha</a></div>
         <p>
-          Fine-tuned MACE-MPA-0 with <em>zero new DFT calculations</em>, on the theory that the Materials
-          Project already knows things. Curated structures via MPRester and pymatgen, then used an
-          importance-weighted partitioning strategy to squeeze a limited structure pool for everything it had.
-          Relative energy errors against VASP fell from roughly 14–15 % to 5–6 %, which was finally enough to
-          run stable Langevin NVT MD on the Mo–Ni–Fe–O system.
+          With limited supercomputer capacity, a common constraint in developing nations, devised a
+          chemical-intuition-based fine-tuning strategy for MACE-MPA-0 needing <em>no new DFT calculations</em>.
+          Built the fine-tuning set entirely from existing Materials Project calculations on the target system
+          and chemically related phases, using MPRester and pymatgen. Encoded chemical intuition by counting
+          relevant interactions in each filtered structure and applying a custom importance-weighted
+          partitioning to make the most of limited data. Relative energy errors against VASP DFT fell from
+          14–15 % with the base model to 5–6 %.
         </p>
       </div>
 
       <div class="item">
         <div class="item-date">May–Aug 2024</div>
-        <h3>MACE potentials for Li-ion battery electrolytes</h3>
+        <h3>My very first introduction to MACE architecture!</h3>
         <div class="place">DAAD-WISE Fellow · TU München · <a href="https://www.ch.nat.tum.de/en/theochem/group/christopher-j-stein/">Prof. Christopher J. Stein</a></div>
         <p>
           Automated force-field assignment and LAMMPS input generation to sample NPT-equilibrated electrolyte
@@ -607,7 +603,8 @@ footer{
     <h2 class="sec-title">Writing</h2>
     <p style="margin-bottom:1.6rem">
       Occasional notes on moving countries, the jump from a master's to a PhD, and figuring out
-      research as an actual job rather than a course with a longer deadline.
+      research as an actual job rather than a course with a longer deadline. Also visual explainers of
+      ideas from projects and papers that I want to understand better.
     </p>
 
     <div class="post-list">
