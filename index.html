@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aman Govind Soni · ETH Zürich</title>
-<meta name="description" content="Aman Govind Soni, PhD student at the Digital Chemistry Laboratory, ETH Zürich. Machine-learned interatomic potentials, descriptor-based ML, and transition-state modelling for ligand-coated metal nanoclusters.">
+<meta name="description" content="Aman Govind Soni, PhD student at the Digital Chemistry Laboratory, ETH Zürich. Machine learning for atomistic modelling and catalyst design.">
 <meta name="author" content="Aman Govind Soni">
 
 <!-- Open Graph -->
 <meta property="og:title" content="Aman Govind Soni · ETH Zürich">
-<meta property="og:description" content="PhD student, Digital Chemistry Laboratory, ETH Zürich. MLIPs, descriptor-based ML, and transition states in ligand-coated metal nanoclusters.">
+<meta property="og:description" content="PhD student, Digital Chemistry Laboratory, ETH Zürich. Machine learning for atomistic modelling and catalyst design.">
 <meta property="og:type" content="website">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -380,9 +380,8 @@ footer{
     <div class="badge"><span class="dot"></span> Upcoming secondment at the University of Turku, Finland · <a href="https://utu.fi/en/people/milica-todorovic">Prof. Milica Todorović</a></div>
 
     <p class="tagline">
-      I train <strong>machine-learned interatomic potentials</strong> until gold nanoclusters become
-      cheap enough to actually poke at, then go hunting for the <strong>transition states</strong>
-      where those same potentials quietly fall apart.
+      I build <strong>machine-learning tools for atomistic chemistry</strong>, then spend a suspicious
+      amount of time working out when they can be trusted.
     </p>
 
     <div class="links">
@@ -402,7 +401,7 @@ footer{
         <svg viewBox="0 0 24 24"><path d="M12 1 0 8.5l4.2 2.7v5.1c0 2.4 3.5 4.2 7.8 4.2s7.8-1.8 7.8-4.2v-5.1L22 9.7v6.6h2V8.5L12 1zm6 15.2c0 1.2-2.6 2.5-6 2.5s-6-1.3-6-2.5v-3.9l6 3.8 6-3.8v3.9z"/></svg>
         Scholar
       </a>
-      <a href="Aman_Soni_CV.pdf">
+      <a href="#cv">
         <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
         CV
       </a>
@@ -420,27 +419,21 @@ footer{
       months to politely decline.
     </p>
     <p>
-      The systems I'm currently attached to are <strong>ligand-coated transition metal nanoclusters</strong>,
-      specifically Au₁₁ cores wrapped in secondary phosphine oxide (SPO) ligands. They are difficult in all the
-      interesting ways: reactivity comes from the metal core and the ligand shell negotiating with each other,
-      the potential energy surface is soft and fluxional, and near-degenerate isomers keep turning up uninvited.
-      Foundation models like MACE, UMA and ORB can sprint across that landscape. Whether they are running in
-      the right direction is the actual research question.
+      These days I work on <strong>catalysis at the nanoscale</strong>: metal nanoparticles and clusters,
+      where the interesting chemistry happens in places that are awkward to model. Universal potentials can
+      cover that ground quickly. Whether they are running in the right direction is the actual research question.
     </p>
     <p>
-      <strong>Transition states</strong> are where the honest answers live. Barriers depend on exactly the
-      regions of the PES that training sets tend to skip, so a TS search is a very efficient way to discover
-      that your potential has been confidently wrong for a while. I pair MLIP-driven searches with
-      descriptor-based ML and cheaper references like g-xTB to find where the models break, how to fine-tune
-      them without setting a DFT budget on fire, and what an interpretable descriptor can tell you that a black
-      box won't. Most of this happens on ETH's Euler cluster and CSCS Clariden, usually while I'm asleep.
+      I like the point where simulation, machine learning and experiment have to agree with each other,
+      mostly because they rarely do on the first try. Most of this happens on ETH's Euler cluster and CSCS
+      Clariden, usually while I'm asleep.
     </p>
 
     <div class="stack">
       <div class="stack-label">Things I open daily</div>
       <div class="chips">
         <span class="chip">MACE</span><span class="chip">UMA</span><span class="chip">ORB</span>
-        <span class="chip">g-xTB</span><span class="chip">VASP</span><span class="chip">Quantum ESPRESSO</span>
+        <span class="chip">VASP</span><span class="chip">Quantum ESPRESSO</span>
         <span class="chip">ASE</span><span class="chip">LAMMPS</span><span class="chip">PyTorch</span>
         <span class="chip">Python</span><span class="chip">HPC · Euler · Clariden</span>
       </div>
@@ -468,23 +461,20 @@ footer{
 
       <div class="item now">
         <div class="item-date">Sep 2025 → now</div>
-        <h3>MLIPs and transition states in ligand-coated metal nanoclusters</h3>
+        <h3>Machine learning for catalyst design</h3>
         <div class="place">PhD · <a href="https://dcl.ethz.ch/">Digital Chemistry Laboratory</a>, ETH Zürich · <a href="https://chab.ethz.ch/en/research/faculty/person-detail.kjorner.html">Prof. Kjell Jorner</a></div>
         <p>
-          Benchmarking and fine-tuning foundation MLIPs (MACE, UMA, ORB) on Au₁₁–SPO clusters, where the ligand
-          shell and the metal core decide reactivity jointly and neither will take the blame. Building
-          descriptor-based models and MLIP-driven transition-state searches to map catalytic pathways that
-          would be financially unwise at the DFT level.
+          Developing and testing machine-learned interatomic potentials and generative models for metal
+          nanoparticle catalysts.
         </p>
       </div>
 
       <div class="item">
         <div class="item-date">Jul–Sep 2026</div>
-        <h3>Secondment: nanocluster structure and dynamics</h3>
+        <h3>Research secondment</h3>
         <div class="place">TU Delft · <a href="https://research.tudelft.nl/en/persons/kr-rossi/">Prof. Kevin Rossi</a></div>
         <p>
-          Three months of pushing the nanocluster work toward larger-scale simulation and structural analysis
-          of metal clusters under conditions that resemble reality rather than a vacuum.
+          Three months working on machine-learning-driven simulation workflows for catalysis.
         </p>
       </div>
 
@@ -680,10 +670,9 @@ footer{
   <section id="cv">
     <h2 class="sec-title">CV</h2>
     <div class="cv-card">
-      <p>The long version, with the coursework, methods, fellowships and project write-ups that didn't fit up there.</p>
-      <a class="btn" href="Aman_Soni_CV.pdf" download>
-        <svg viewBox="0 0 24 24"><path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-8 2h16v2H4v-2z"/></svg>
-        Download CV (PDF)
+      <p>The long version, with methods, fellowships and project write-ups. I share it on request.</p>
+      <a class="btn" href="mailto:amsoni@ethz.ch?subject=CV%20request">
+        Request CV by email
       </a>
     </div>
   </section>
@@ -692,7 +681,7 @@ footer{
   <section id="contact">
     <h2 class="sec-title">Contact</h2>
     <p>
-      Always up for a conversation about MLIPs, transition states, nanoclusters, or why your fine-tuned model
+      Always up for a conversation about MLIPs, catalysis, nanoclusters, or why your fine-tuned model
       still won't conserve energy. Email reaches me fastest, and I reply quicker than a geometry optimisation
       converges.
     </p>
