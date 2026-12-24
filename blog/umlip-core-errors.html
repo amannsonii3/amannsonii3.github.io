@@ -38,37 +38,36 @@
     <p>
       I first really understood what equivariance does from Larry Zitnick's
       <a href="https://www.youtube.com/watch?v=Y6JwgqAQpKI">lecture on equivariant models</a> in the Open
-      Catalyst intro series. Rotate the molecule and the predicted forces rotate with it. That is a lovely
-      guarantee, but it says nothing about whether the arrows are the right length. So I went looking at where
-      they go wrong.
+      Catalyst intro series. Rotate the molecule and the predicted forces rotate with it.
     </p>
 
     <h2>The setup</h2>
     <p>
-      155 ligand-coated nanoclusters across eight transition metals (Ag, Au, Cu, Ir, Pd, Pt, Rh, Ru), with
-      zero-shot forces from four universal potentials compared against DFT. It grew out of the benchmark
-      behind my <a href="../posters/2026_ICTP_uMLIP_benchmark.pdf">ICTP–MARVEL poster</a>.
+      I took a set of 155 ligand-coated nanoclusters spanning eight transition metals (Ag, Au, Cu, Ir, Pd, Pt,
+      Rh, Ru) and compared zero-shot forces from four different <i>u</i>-MLIPs against DFT. I also presented this
+      benchmark work at the ICTP–MARVEL joint conference
+      (<a href="../posters/2026_ICTP_uMLIP_benchmark.pdf">poster</a>).
     </p>
 
     <h2>Mostly the core, not the ligands</h2>
     <p>Median per-structure force RMSE, in eV/Å:</p>
     <table>
-      <tr><th>Model</th><th>Metal core</th><th>Ligands</th><th>Clusters with core RMSE above 1</th></tr>
+      <tr><th>Model</th><th>Metal core</th><th>Ligands</th><th>Core RMSE greater than 1</th></tr>
       <tr><td>UMA-medium (OMat head)</td><td>0.33</td><td>0.09</td><td>57 of 155</td></tr>
       <tr><td>MACE-MH-1</td><td>0.20</td><td>0.05</td><td>0</td></tr>
       <tr><td>PET-OAM-XL</td><td>0.14</td><td>0.06</td><td>0</td></tr>
       <tr><td>EquiformerV3</td><td>0.14</td><td>0.05</td><td>0</td></tr>
     </table>
     <p>
-      All four find the core harder than the ligand shell. UMA is the one with a long tail, and it is very
+      All four find the core harder than the ligand shell. UMA has the largest errors here, though, and they are very
       metal-specific. Its median core error is 0.10 to 0.17 eV/Å for Au, Cu and Ag, but 2.7 for Ru, 4.1 for Rh
       and 12 for Pd. One caveat: the structures were relaxed with MACE-MH-1, so its numbers look kinder than
-      they should.
+      they should. However, later models like PET performed very well here regardless.
     </p>
 
     <h2>Look for yourself</h2>
     <p>
-      Click a point on the map to load that cluster. Arrows show F<sub>model</sub> − F<sub>DFT</sub> on each
+      Click an outlier on the map to load that cluster. Arrows show F<sub>model</sub> − F<sub>DFT</sub> on each
       atom, going from green to red on a log scale. The map opens on UMA. To compare models, change the y-axis
       in the map settings and the arrow layer in the structure settings.
     </p>
