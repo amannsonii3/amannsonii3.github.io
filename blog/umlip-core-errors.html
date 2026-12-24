@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the forces break: the metal core · Aman Soni</title>
+<meta name="description" content="Universal ML potentials on ligated nanoclusters: force errors sit mostly on the metal core. Explore 155 structures in an interactive chemiscope viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="blog.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1f38'/><text x='50' y='70' font-size='54' font-family='monospace' font-weight='600' fill='%2321b6a8' text-anchor='middle'>A</text></svg>">
+<style>
+  .viewer{width:min(1100px,96vw);margin:1.6rem 0;position:relative;left:50%;transform:translateX(-50%);
+          background:#fff;color:#111;border-radius:10px;padding:10px}
+  .viewer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #cs-map,#cs-structure{height:520px;position:relative}
+  @media (max-width:800px){.viewer-grid{grid-template-columns:1fr}#cs-map,#cs-structure{height:380px}}
+  table{width:100%;border-collapse:collapse;font-size:.95rem;margin:1.2rem 0}
+  th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid rgba(127,127,127,.3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../index.html#writing">← back to home</a>
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+  </div>
+
+  <header class="post-header">
+    <span class="series">MLIP notes</span>
+    <h1>Where the forces break: the metal core</h1>
+    <p class="post-meta"><span>Dec 2026</span><span class="sep">·</span><span>~3 min read</span></p>
+  </header>
+
+  <article class="post">
+    <p>
+      I first really understood what equivariance does from Larry Zitnick's
+      <a href="https://www.youtube.com/watch?v=Y6JwgqAQpKI">lecture on equivariant models</a> in the Open
+      Catalyst intro series. Rotate the molecule and the predicted forces rotate with it. That is a lovely
+      guarantee, but it says nothing about whether the arrows are the right length. So I went looking at where
+      they go wrong.
+    </p>
+
+    <h2>The setup</h2>
+    <p>
+      155 ligand-coated nanoclusters across eight transition metals (Ag, Au, Cu, Ir, Pd, Pt, Rh, Ru), with
+      zero-shot forces from four universal potentials compared against DFT. It grew out of the benchmark
+      behind my <a href="../posters/2026_ICTP_uMLIP_benchmark.pdf">ICTP–MARVEL poster</a>.
+    </p>
+
+    <h2>Mostly the core, not the ligands</h2>
+    <p>Median per-structure force RMSE, in eV/Å:</p>
+    <table>
+      <tr><th>Model</th><th>Metal core</th><th>Ligands</th><th>Clusters with core RMSE above 1</th></tr>
+      <tr><td>UMA-medium (OMat head)</td><td>0.33</td><td>0.09</td><td>57 of 155</td></tr>
+      <tr><td>MACE-MH-1</td><td>0.20</td><td>0.05</td><td>0</td></tr>
+      <tr><td>PET-OAM-XL</td><td>0.14</td><td>0.06</td><td>0</td></tr>
+      <tr><td>EquiformerV3</td><td>0.14</td><td>0.05</td><td>0</td></tr>
+    </table>
+    <p>
+      All four find the core harder than the ligand shell. UMA is the one with a long tail, and it is very
+      metal-specific. Its median core error is 0.10 to 0.17 eV/Å for Au, Cu and Ag, but 2.7 for Ru, 4.1 for Rh
+      and 12 for Pd. One caveat: the structures were relaxed with MACE-MH-1, so its numbers look kinder than
+      they should.
+    </p>
+
+    <h2>Look for yourself</h2>
+    <p>
+      Click a point on the map to load that cluster. Arrows show F<sub>model</sub> − F<sub>DFT</sub> on each
+      atom, going from green to red on a log scale. The map opens on UMA. To compare models, change the y-axis
+      in the map settings and the arrow layer in the structure settings.
+    </p>
+
+    <div class="viewer">
+      <div id="cs-status">Loading about 10 MB of structures…</div>
+      <div id="cs-meta"></div>
+      <div class="viewer-grid">
+        <div id="cs-map"></div>
+        <div id="cs-structure"></div>
+      </div>
+      <div id="cs-info"></div>
+    </div>
+
+    <p>
+      You can also <a href="data/umlip_core_errors.json" download>download the dataset</a> and drop it into
+      <a href="https://chemiscope.org/">chemiscope.org</a>.
+    </p>
+
+    <h2>What I don't know yet</h2>
+    <p>
+      Why Pd, Rh and Ru? I don't have an answer I trust. It could be the training data, the low-coordinated
+      metal environments, or something in how the model was set up for these systems. If you have seen the
+      same, or know what I am missing, please write to me.
+    </p>
+  </article>
+
+  <footer class="post-footer">
+    Thoughts? <a href="mailto:amsoni@ethz.ch">amsoni@ethz.ch</a>
+    &nbsp;·&nbsp; <a href="../index.html">back to home</a>
+  </footer>
+
+</div>
+
+<script>
+/* dark-mode toggle, matching the homepage: light by default, remembers a manual choice */
+(function () {
+  var root = document.documentElement, btn = document.getElementById('theme-btn'), saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  set(saved === 'dark' ? 'dark' : 'light');
+  function set(t){ root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '☀️' : '🌙'; }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    set(next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+})();
+</script>
+<script src="https://unpkg.com/chemiscope@1.1.1/dist/chemiscope.min.js"></script>
+<script>
+fetch('data/umlip_core_errors.json')
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function (data) {
+    data.settings.pinned = [127];  // open on a typical Rh cluster, where the arrows are easy to see
+    return Chemiscope.DefaultVisualizer.load(
+      { map: 'cs-map', structure: 'cs-structure', info: 'cs-info', meta: 'cs-meta' }, data);
+  })
+  .then(function () { document.getElementById('cs-status').remove(); })
+  .catch(function (e) {
+    document.getElementById('cs-status').textContent = 'The viewer could not load (' + e.message + ').';
+  });
+</script>
+</body>
+</html>
